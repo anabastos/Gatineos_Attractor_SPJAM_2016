@@ -1,42 +1,109 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 
 <head>
     <meta charset="UTF-8">
-    <title>Gatineo Attractor</title>
+    <title>Gatineos Attractor — jogue no navegador</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
     <meta name="HandheldFriendly" content="True">
     <meta name="MobileOptimized" content="320">
-    <meta http-equiv="cleartype" content="on">
-
+    <meta name="description" content="Gatineos Attractor: jogo feito em 1 dia e meio na SPJAM 2016, em Phaser. Arraste os itens e atraia os gatinhos.">
+    <meta name="theme-color" content="#120e1c">
     <style>
+        :root { color-scheme: dark; }
+
         html,
         body {
             margin: 0;
             padding: 0;
             width: 100%;
-            height: 100%;
+            min-height: 100%;
+            background: #120e1c;
+            color: #efe6ff;
+            font-family: ui-monospace, "JetBrains Mono", monospace;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            padding: clamp(8px, 1.5vh, 18px);
+            background: radial-gradient(circle at 50% -10%, #2a2038 0%, #120e1c 55%, #0b0812 100%);
+        }
+
+        main {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(6px, 1.2vh, 12px);
+            width: 100%;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(10px, 1.6vw, 12px);
+            font-weight: 400;
+            letter-spacing: .26em;
+            text-transform: uppercase;
+            color: #d9c7ff;
+        }
+
+        /* a moldura se ajusta ao canvas (o jogo se dimensiona pelo viewport) */
+        .stage {
+            width: fit-content;
+            max-width: 100%;
+            line-height: 0;
+            border: 1px solid rgba(255, 255, 255, .14);
+            border-radius: 12px;
             overflow: hidden;
             background: #2a2038;
+            box-shadow: 0 18px 60px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgba(255, 255, 255, .03);
         }
 
-        #content {
-            width: 100%;
-            height: 100%;
-        }
+        #content { display: block; }
 
         canvas {
+            display: block;
+            max-width: 100%;
+            height: auto;
             image-rendering: pixelated;
             image-rendering: crisp-edges;
-            border-radius: 6px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, .5);
+        }
+
+        p {
+            margin: 0;
+            font-size: clamp(10px, 1.5vw, 11.5px);
+            color: rgba(239, 230, 255, .55);
+            text-align: center;
+            line-height: 1.6;
+            max-width: 64ch;
+        }
+
+        p a { color: #d9c7ff; }
+
+        /* tela baixa: sem moldura nem legenda, o jogo ocupa tudo (o canvas do Phaser
+           já é dimensionado pelo viewport — esticar por CSS desalinharia o mouse) */
+        @media (max-height: 680px) {
+            body { padding: 0; }
+            h1, p { display: none; }
+            .stage { border: 0; border-radius: 0; box-shadow: none; }
         }
     </style>
 </head>
 
 <body>
 
-    <div id="content"></div>
+    <main>
+        <h1>gatineos attractor</h1>
+
+        <div class="stage">
+            <div id="content"></div>
+        </div>
+
+        <p>arraste os itens até o gatinho · feito em 1 dia e meio na SPJAM 2016 ·
+            <a href="https://github.com/anabastos/Gatineos_Attractor_SPJAM_2016">código no github</a></p>
+    </main>
 
     <script src="dist/bundle.js"></script>
 
