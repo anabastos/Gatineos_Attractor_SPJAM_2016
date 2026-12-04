@@ -1,79 +1,149 @@
 /* globals __DEV__ */
 import Phaser from 'phaser'
-import Gatineo from '../sprites/Gatineo'
-import {setResponsiveWidth} from '../utils'
+import Gatineo, { NEEDS } from '../sprites/Gatineo'
+import { textStyle, makeHeart, rand, startMusic, musicBlocked } from '../utils'
+
+const CASA_VIDAS = 3 // quantos gatinhos bravos até o fim de jogo
+const MAX_GATOS = 6
+const TINTS = [0xffffff, 0xffd9a8, 0xd0d0d0, 0xffbfd3, 0xbfe3ff, 0xdccbff, 0xfff1a8, 0xc8f2c2]
 
 export default class extends Phaser.State {
-  init () {}
-  preload () {}
-
   create () {
+    this.counterLife = CASA_VIDAS
+    this.countergatineos = 0
+    this.counterPontos = 0
+    this.totalGatineos = 0
+    this.cats = []
 
-    this.counterLife = 3;
-    this.countergatineos = 0;
-    this.counterPontos = 0;
+    this.add.sprite(0, 0, 'background')
 
-    //var music = game.add.audio('som');
-    //music.play();
-    let background = this.game.add.sprite(0, 0, 'background');
+    this.floor = this.add.group()
+    this.catGroup = this.add.group()
+    this.ui = this.add.group()
 
-    this.score = this.add.text(250, 140, "Pontos de Atração: " + this.counterPontos
-                                 + '\n Gatineos: ' + this.countergatineos
-                                  + " Vidas: " + this.counterLife );
-    this.score.font = 'Press Start 2P'
-    this.score.fontSize = 10
-    this.score.fill = '#77BFA3'
+    this.hearts = makeHeart(this.game)
+
+    this.score = this.add.text(250, 140, '', textStyle(10, '#77BFA3', { stroke: '#ffffff', strokeThickness: 0 }))
     this.score.anchor.setTo(0.5)
 
-    this.point = game.add.text(0, 0, "");
-    this.point.font = 'Press Start 2P'
+    // os itens: índice igual ao de NEEDS / frames do balãozinho
+    const pos = {
+      racao: [20, 490],
+      aguinha: [140, 555],
+      caixinha: [260, 205],
+      almofadinha: [420, 530],
+      brinquedinho: [660, 480]
+    }
+    this.items = NEEDS.map(n => this.add.sprite(pos[n.item][0], pos[n.item][1], n.item, 0, this.floor))
+    const brinquedo = this.items[4]
+    brinquedo.animations.add('bounce')
+    brinquedo.animations.play('bounce', 2, true)
 
-    this.items = createFurniture();
+    // botão de som (ou tecla M)
+    this.somBtn = this.add.text(788, 12, '', textStyle(8, '#ffffff', { font: '8px "Press Start 2P", sans-serif' }), this.ui)
+    this.somBtn.anchor.setTo(1, 0)
+    this.somBtn.inputEnabled = true
+    this.somBtn.input.useHandCursor = true
+    this.somBtn.events.onInputDown.add(this.toggleSom, this)
+    this.input.keyboard.addKey(Phaser.Keyboard.M).onDown.add(this.toggleSom, this)
+    this.updateSomBtn()
 
-    var gatineoTimer = game.time.create(false);
-      //timer.loop(13000, changeStatus, this);
-      //timer.loop(5000, checkStatus, this);
-    gatineoTimer.loop(15000, novoGatineo, this);
-    gatineoTimer.start();
+    // primeiro gatinho logo de cara, depois um novo a cada 12s
+    this.time.events.add(600, this.novoGatineo, this)
+    this.time.events.loop(12000, this.novoGatineo, this)
+  }
 
-    function novoGatineo(){
-      this.countergatineos += 1;
-      this.gatineo = new Gatineo({
-        game: this.game,
-        x: this.game.world.centerX,
-        y: this.game.world.centerY,
-        asset: 'gatineo'
+  novoGatineo () {
+    if (this.cats.length >= MAX_GATOS) return
+    this.countergatineos += 1
+    this.totalGatineos += 1
+    const cat = new Gatineo({
+      game: this.game,
+      x: rand(220, 580),
+      y: rand(320, 440),
+      asset: 'gatineo',
+      tint: Phaser.ArrayUtils.getRandomItem(TINTS),
+      ui: this.ui,
+      hearts: this.hearts,
+      onHappy: c => this.pontua(c),
+      onLeave: c => this.foiEmbora(c)
+    })
+    cat.onDropped = c => this.checkCat(c, true)
+    this.catGroup.add(cat)
+    this.cats.push(cat)
+  }
+
+  toggleSom () {
+    // se o navegador bloqueou a música, o clique serve pra liberar e tocar
+    if (musicBlocked(this.game)) startMusic(this.game)
+    else this.sound.mute = !this.sound.mute
+    this.updateSomBtn()
+  }
+
+  updateSomBtn () {
+    const bloqueada = musicBlocked(this.game)
+    const txt = bloqueada ? '♪ clique pra tocar música' : (this.sound.mute ? 'som: off (M)' : 'som: on (M)')
+    if (this.somBtn.text !== txt) {
+      this.somBtn.setText(txt)
+      this.somBtn.fill = bloqueada ? '#ffd166' : '#ffffff'
+      this.somBtn.fontSize = bloqueada ? 10 : 8
+    }
+  }
+
+  checkCat (cat, fromDrop) {
+    if (cat.mood !== 'needs') return
+    const cb = cat.getBounds()
+    // pega só a parte de baixo do gato (as patinhas) pra ficar mais justo
+    const feet = new Phaser.Rectangle(cb.x + 10, cb.y + cb.height * 0.5, cb.width - 20, cb.height * 0.5)
+    let wrong = false
+    for (let i = 0; i < this.items.length; i++) {
+      if (Phaser.Rectangle.intersects(feet, this.items[i].getBounds())) {
+        if (cat.status === i) { cat.satisfy(this.items[i]); return }
+        wrong = true
+      }
+    }
+    if (wrong && fromDrop) cat.complain()
+  }
+
+  pontua (cat) {
+    this.counterPontos += 20
+    const t = this.add.text(cat.x, cat.y - 90, '+20', textStyle(14, '#ff6fa3'), this.ui)
+    t.anchor.setTo(0.5)
+    const h = this.add.sprite(cat.x + 40, cat.y - 92, this.hearts, null, this.ui)
+    h.anchor.setTo(0.5)
+    h.scale.setTo(1.5)
+    ;[t, h].forEach(o => {
+      this.add.tween(o).to({ y: o.y - 50, alpha: 0 }, 1200, Phaser.Easing.Quadratic.Out, true)
+        .onComplete.addOnce(() => o.destroy())
+    })
+  }
+
+  foiEmbora (cat) {
+    this.cats = this.cats.filter(c => c !== cat)
+    this.counterLife -= 1
+    this.countergatineos = Math.max(0, this.countergatineos - 1)
+    this.camera.shake(0.008, 250)
+    this.camera.flash(0xff3b3b, 250)
+    if (this.counterLife <= 0) {
+      this.time.events.add(800, () => {
+        this.state.start('GameOver', true, false, this.counterPontos, this.totalGatineos)
       })
-      this.gatineo.tint = Math.random() * 0xffffff
-
-    // set the sprite width to 30% of the game width
-      this.game.add.existing(this.gatineo)
-    }
-
-    function createFurniture(){
-      var almofadinha = game.add.sprite(420, 530, 'almofadinha');
-      var aguinha = game.add.sprite(140, 555, 'aguinha');
-      var racao = game.add.sprite(20, 490, 'racao');
-      var caixinha = game.add.sprite(260, 205, 'caixinha');
-      var brinquedinho = game.add.sprite(660, 480, 'brinquedinho');
-      var bounce = brinquedinho.animations.add('bounce');
-      brinquedinho.animations.play('bounce', 2, true);
-      return [racao, aguinha, caixinha, almofadinha, brinquedinho];
     }
   }
 
-  
+  update () {
+    this.updateSomBtn()
+    // gatinho andando sozinho também conta se esbarrar no item certo
+    this.cats.forEach(c => { if (!c.dragging) this.checkCat(c, false) })
+    this.catGroup.sort('y', Phaser.Group.SORT_ASCENDING)
 
-  update(){
-    this.score.setText("Pontos de Atração: " + this.counterPontos
-                         + '\n Gatineos: ' + this.countergatineos
-                         + " Vidas: " + this.counterLife );
+    this.score.setText('Pontos de Atração: ' + this.counterPontos +
+      '\nGatineos: ' + this.countergatineos + '  Vidas: ' + Math.max(0, this.counterLife))
   }
-
 
   render () {
     if (__DEV__) {
-      //this.game.debug.spriteInfo(this.gatineo, 32, 32)
+      // this.game.debug.spriteInfo(this.gatineo, 32, 32)
     }
   }
 }

@@ -48,7 +48,7 @@
 /***/ function(module, exports, __webpack_require__) {
 
 	__webpack_require__(/*! babel-polyfill */1);
-	module.exports = __webpack_require__(/*! /home/anabastos/Projects/gatineo/phaser-es6-webpack/src/main.js */298);
+	module.exports = __webpack_require__(/*! /home/claude/gatineos_attractor_spjam_2016/src/main.js */298);
 
 
 /***/ },
@@ -9096,9 +9096,21 @@
 	
 	var _Splash2 = _interopRequireDefault(_Splash);
 	
-	var _Game = __webpack_require__(/*! ./states/Game */ 309);
+	var _Start = __webpack_require__(/*! ./states/Start */ 309);
+	
+	var _Start2 = _interopRequireDefault(_Start);
+	
+	var _Instructions = __webpack_require__(/*! ./states/Instructions */ 310);
+	
+	var _Instructions2 = _interopRequireDefault(_Instructions);
+	
+	var _Game = __webpack_require__(/*! ./states/Game */ 312);
 	
 	var _Game2 = _interopRequireDefault(_Game);
+	
+	var _GameOver = __webpack_require__(/*! ./states/GameOver */ 313);
+	
+	var _GameOver2 = _interopRequireDefault(_GameOver);
 	
 	function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }
 	
@@ -9114,14 +9126,17 @@
 	  function Game() {
 	    _classCallCheck(this, Game);
 	
-	    var width = document.documentElement.clientWidth > 800 ? 800 : document.documentElement.clientWidth;
-	    var height = document.documentElement.clientHeight > 600 ? 600 : document.documentElement.clientHeight;
+	    var _this = _possibleConstructorReturn(this, (Game.__proto__ || Object.getPrototypeOf(Game)).call(this, 800, 600, _phaser2.default.AUTO, 'content', null, false, false));
+	    // resolução fixa: o Boot escala pra caber na tela (antes o canvas encolhia
+	    // e cortava o que ficava depois de x=600, tipo o brinquedinho)
 	
-	    var _this = _possibleConstructorReturn(this, (Game.__proto__ || Object.getPrototypeOf(Game)).call(this, width, height, _phaser2.default.AUTO, 'content', null));
 	
 	    _this.state.add('Boot', _Boot2.default, false);
 	    _this.state.add('Splash', _Splash2.default, false);
+	    _this.state.add('Start', _Start2.default, false);
+	    _this.state.add('Instructions', _Instructions2.default, false);
 	    _this.state.add('Game', _Game2.default, false);
+	    _this.state.add('GameOver', _GameOver2.default, false);
 	
 	    _this.state.start('Boot');
 	    return _this;
@@ -112327,8 +112342,14 @@
 	    value: function init() {
 	      this.stage.backgroundColor = '#EDEEC9';
 	      this.fontsReady = false;
-	      this.musicReady = false;
 	      this.fontsLoaded = this.fontsLoaded.bind(this);
+	
+	      // resolução fixa 800x600, escalada pra caber na janela e centralizada
+	      this.scale.scaleMode = _phaser2.default.ScaleManager.SHOW_ALL;
+	      this.scale.pageAlignHorizontally = true;
+	      this.scale.pageAlignVertically = true;
+	      this.stage.smoothed = false; // pixel art nítida
+	      _phaser2.default.Canvas.setImageRenderingCrisp(this.game.canvas);
 	    }
 	  }, {
 	    key: 'preload',
@@ -112337,12 +112358,13 @@
 	        google: {
 	          families: ['Press Start 2P']
 	        },
-	        active: this.fontsLoaded
+	        active: this.fontsLoaded,
+	        inactive: this.fontsLoaded // se a fonte falhar, segue com a padrão em vez de travar
 	      });
+	      // garantia extra: nunca ficar preso no "loading"
+	      setTimeout(this.fontsLoaded, 4000);
 	
-	      //this.load.audio('som', ['./assets/music/gatineo_fofin.wav'])
-	
-	      var text = this.add.text(this.world.centerX, this.world.centerY, 'loading fonts', { font: '16px Arial', fill: '#dddddd', align: 'center' });
+	      var text = this.add.text(this.world.centerX, this.world.centerY, 'carregando...', { font: '16px Arial', fill: '#999999', align: 'center' });
 	      text.anchor.setTo(0.5, 0.5);
 	
 	      this.load.image('loaderBg', './assets/images/loader-bg.png');
@@ -112351,11 +112373,8 @@
 	  }, {
 	    key: 'render',
 	    value: function render() {
-	      if (this.fontsReady) {
-	        this.state.start('Splash');
-	      }
-	
-	      if (this.musicReady) {
+	      if (this.fontsReady && !this.started) {
+	        this.started = true;
 	        this.state.start('Splash');
 	      }
 	    }
@@ -112458,6 +112477,8 @@
 	      var aguinha = this.load.spritesheet('aguinha', 'assets/images/aguinha.png', 60, 32);
 	      var racao = this.load.spritesheet('racao', 'assets/images/racao.png', 60, 32);
 	
+	      this.load.audio('som', ['assets/music/gatineo_fofin.ogg', 'assets/music/gatineo_fofin.mp3']);
+	
 	      this.load.image('mushroom', 'assets/images/mushroom2.png');
 	      this.load.image('background', 'assets/images/background.png');
 	      this.load.image('vasourinha', 'assets/images/vasourinha.png');
@@ -112465,13 +112486,11 @@
 	      this.load.image('bolapelo', 'assets/images/bolapelo.png');
 	      this.load.spritesheet('balaozinho', 'assets/images/balaozinho.png', 64, 52);
 	      this.load.spritesheet('gatineo', 'assets/images/gatineo.png', 88, 80);
-	
-	      this.items = [racao, aguinha, caixinha, almofadinha, brinquedinho];
 	    }
 	  }, {
 	    key: 'create',
 	    value: function create() {
-	      this.state.start('Game');
+	      this.state.start('Start');
 	    }
 	  }]);
 	
@@ -112487,7 +112506,7 @@
   \**********************/
 /***/ function(module, exports) {
 
-	"use strict";
+	'use strict';
 	
 	Object.defineProperty(exports, "__esModule", {
 	  value: true
@@ -112503,9 +112522,627 @@
 	  sprite.width = parent.width / (100 / percent);
 	  sprite.height = sprite.texture.height - sprite.texture.height * percentWidth / 100;
 	};
+	
+	// estilo de texto padrão (fonte pixelada com contorno pra ler em cima do cenário)
+	var textStyle = exports.textStyle = function textStyle(size) {
+	  var fill = arguments.length <= 1 || arguments[1] === undefined ? '#ffffff' : arguments[1];
+	  var extra = arguments.length <= 2 || arguments[2] === undefined ? {} : arguments[2];
+	  return Object.assign({
+	    font: size + 'px "Press Start 2P"',
+	    fill: fill,
+	    align: 'center',
+	    stroke: '#3b2d4f',
+	    strokeThickness: Math.max(3, Math.round(size / 3))
+	  }, extra);
+	};
+	
+	// coraçãozinho pixelado gerado em código (usado na paciência e nos pontos)
+	var HEART = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+	
+	var makeHeart = exports.makeHeart = function makeHeart(game) {
+	  var color = arguments.length <= 1 || arguments[1] === undefined ? '#ff6fa3' : arguments[1];
+	  var px = arguments.length <= 2 || arguments[2] === undefined ? 2 : arguments[2];
+	
+	  var bmd = game.make.bitmapData(HEART[0].length * px, HEART.length * px);
+	  HEART.forEach(function (row, y) {
+	    row.split('').forEach(function (c, x) {
+	      if (c === 'X') bmd.rect(x * px, y * px, px, px, color);
+	    });
+	  });
+	  return bmd;
+	};
+	
+	var rand = exports.rand = function rand(min, max) {
+	  return min + Math.random() * (max - min);
+	};
+	
+	// Liga a musiquinha. Tem que ser chamado num clique: navegador bloqueia som sem interação.
+	var startMusic = exports.startMusic = function startMusic(game) {
+	  var ctx = game.sound.context;
+	  if (ctx && ctx.state === 'suspended' && ctx.resume) ctx.resume();
+	  if (game.sound.touchLocked && game.sound.unlock) game.sound.unlock();
+	  if (!game.music) game.music = game.add.audio('som', 0.6, true);
+	  if (!game.music.isPlaying) game.music.play();
+	  game.sound.mute = false;
+	};
+	
+	// A música está tocando de verdade? (se o navegador bloqueou, o contexto fica "suspended")
+	var musicBlocked = exports.musicBlocked = function musicBlocked(game) {
+	  var ctx = game.sound.context;
+	  if (game.music && game.music.pendingPlayback && !(ctx && ctx.state === 'suspended')) return false;
+	  return !game.music || !game.music.isPlaying || ctx && ctx.state === 'suspended';
+	};
 
 /***/ },
 /* 309 */
+/*!*****************************!*\
+  !*** ./src/states/Start.js ***!
+  \*****************************/
+/***/ function(module, exports, __webpack_require__) {
+
+	'use strict';
+	
+	Object.defineProperty(exports, "__esModule", {
+	  value: true
+	});
+	
+	var _createClass = function () { function defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } } return function (Constructor, protoProps, staticProps) { if (protoProps) defineProperties(Constructor.prototype, protoProps); if (staticProps) defineProperties(Constructor, staticProps); return Constructor; }; }();
+	
+	var _phaser = __webpack_require__(/*! phaser */ 303);
+	
+	var _phaser2 = _interopRequireDefault(_phaser);
+	
+	var _utils = __webpack_require__(/*! ../utils */ 308);
+	
+	function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }
+	
+	function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
+	
+	function _possibleConstructorReturn(self, call) { if (!self) { throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); } return call && (typeof call === "object" || typeof call === "function") ? call : self; }
+	
+	function _inherits(subClass, superClass) { if (typeof superClass !== "function" && superClass !== null) { throw new TypeError("Super expression must either be null or a function, not " + typeof superClass); } subClass.prototype = Object.create(superClass && superClass.prototype, { constructor: { value: subClass, enumerable: false, writable: true, configurable: true } }); if (superClass) Object.setPrototypeOf ? Object.setPrototypeOf(subClass, superClass) : subClass.__proto__ = superClass; }
+	
+	// Tela de Game Start: título + "clique pra começar" -> instruções
+	var _class = function (_Phaser$State) {
+	  _inherits(_class, _Phaser$State);
+	
+	  function _class() {
+	    _classCallCheck(this, _class);
+	
+	    return _possibleConstructorReturn(this, (_class.__proto__ || Object.getPrototypeOf(_class)).apply(this, arguments));
+	  }
+	
+	  _createClass(_class, [{
+	    key: 'create',
+	    value: function create() {
+	      var _this2 = this;
+	
+	      this.add.sprite(0, 0, 'background');
+	
+	      var shade = this.add.graphics(0, 0);
+	      shade.beginFill(0x3b2d4f, 0.55);
+	      shade.drawRect(0, 0, 800, 600);
+	      shade.endFill();
+	
+	      // gatinho de enfeite andando de um lado pro outro
+	      var cat = this.add.sprite(-60, 470, 'gatineo');
+	      cat.anchor.setTo(0.5, 0.9);
+	      cat.scale.setTo(-1.5, 1.5);
+	      cat.tint = 0xffd9a8;
+	      cat.animations.add('walk', [0, 1], 4, true).play();
+	      var ida = this.add.tween(cat).to({ x: 860 }, 7000, _phaser2.default.Easing.Linear.None, true, 0, -1, true);
+	      ida.onLoop.add(function () {
+	        cat.scale.x *= -1;
+	      });
+	
+	      var title = this.add.text(400, 200, 'Gatineos\nAttractor', (0, _utils.textStyle)(42, '#ffd1e3', { strokeThickness: 10 }));
+	      title.anchor.setTo(0.5);
+	      title.lineSpacing = 10;
+	      this.add.tween(title).to({ y: 190 }, 1200, _phaser2.default.Easing.Sinusoidal.InOut, true, 0, -1, true);
+	
+	      var sub = this.add.text(400, 310, 'SPJAM 2016', (0, _utils.textStyle)(10, '#ffffff'));
+	      sub.anchor.setTo(0.5);
+	
+	      // coraçõezinhos subindo
+	      var heart = (0, _utils.makeHeart)(this.game);
+	      this.time.events.loop(500, function () {
+	        var h = _this2.add.sprite((0, _utils.rand)(60, 740), 620, heart);
+	        h.alpha = 0.8;
+	        _this2.add.tween(h).to({ y: (0, _utils.rand)(300, 450), alpha: 0 }, (0, _utils.rand)(2500, 4000), _phaser2.default.Easing.Linear.None, true).onComplete.addOnce(function () {
+	          return h.destroy();
+	        });
+	      });
+	
+	      var nota = this.add.text(400, 440, '♪ com musiquinha ♪', (0, _utils.textStyle)(9, '#ffd1e3', { font: '9px "Press Start 2P", sans-serif' }));
+	      nota.anchor.setTo(0.5);
+	
+	      var go = this.add.text(400, 390, 'clique pra começar', (0, _utils.textStyle)(16, '#7bd389'));
+	      go.anchor.setTo(0.5);
+	      this.add.tween(go).to({ alpha: 0.3 }, 600, _phaser2.default.Easing.Sinusoidal.InOut, true, 0, -1, true);
+	
+	      this.input.onDown.addOnce(function () {
+	        // o navegador só deixa tocar som depois de um clique, então a música começa aqui
+	        (0, _utils.startMusic)(_this2.game);
+	        _this2.state.start('Instructions');
+	      });
+	    }
+	  }]);
+	
+	  return _class;
+	}(_phaser2.default.State);
+	
+	exports.default = _class;
+
+/***/ },
+/* 310 */
+/*!************************************!*\
+  !*** ./src/states/Instructions.js ***!
+  \************************************/
+/***/ function(module, exports, __webpack_require__) {
+
+	'use strict';
+	
+	Object.defineProperty(exports, "__esModule", {
+	  value: true
+	});
+	
+	var _createClass = function () { function defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } } return function (Constructor, protoProps, staticProps) { if (protoProps) defineProperties(Constructor.prototype, protoProps); if (staticProps) defineProperties(Constructor, staticProps); return Constructor; }; }();
+	
+	var _phaser = __webpack_require__(/*! phaser */ 303);
+	
+	var _phaser2 = _interopRequireDefault(_phaser);
+	
+	var _Gatineo = __webpack_require__(/*! ../sprites/Gatineo */ 311);
+	
+	var _utils = __webpack_require__(/*! ../utils */ 308);
+	
+	function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }
+	
+	function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
+	
+	function _possibleConstructorReturn(self, call) { if (!self) { throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); } return call && (typeof call === "object" || typeof call === "function") ? call : self; }
+	
+	function _inherits(subClass, superClass) { if (typeof superClass !== "function" && superClass !== null) { throw new TypeError("Super expression must either be null or a function, not " + typeof superClass); } subClass.prototype = Object.create(superClass && superClass.prototype, { constructor: { value: subClass, enumerable: false, writable: true, configurable: true } }); if (superClass) Object.setPrototypeOf ? Object.setPrototypeOf(subClass, superClass) : subClass.__proto__ = superClass; }
+	
+	// Tela de instruções: aparece depois do Start, clique pra jogar
+	var _class = function (_Phaser$State) {
+	  _inherits(_class, _Phaser$State);
+	
+	  function _class() {
+	    _classCallCheck(this, _class);
+	
+	    return _possibleConstructorReturn(this, (_class.__proto__ || Object.getPrototypeOf(_class)).apply(this, arguments));
+	  }
+	
+	  _createClass(_class, [{
+	    key: 'create',
+	    value: function create() {
+	      var _this2 = this;
+	
+	      this.add.sprite(0, 0, 'background');
+	
+	      var panel = this.add.graphics(0, 0);
+	      panel.beginFill(0x3b2d4f, 0.88);
+	      panel.drawRoundedRect(40, 30, 720, 540, 16);
+	      panel.endFill();
+	
+	      var title = this.add.text(400, 72, 'Como jogar', (0, _utils.textStyle)(24, '#ffd1e3'));
+	      title.anchor.setTo(0.5);
+	
+	      var intro = this.add.text(400, 140, 'Monte uma casinha que os gatinhos amem!\n\n' + 'Quando um gatinho mostrar um balãozinho,\n' + 'é uma NECESSIDADE dele. ARRASTE o gatinho\n' + 'até o item certo da sala:', (0, _utils.textStyle)(11, '#ffffff', { strokeThickness: 0 }));
+	      intro.anchor.setTo(0.5, 0);
+	      intro.lineSpacing = 6;
+	
+	      // balãozinho -> item
+	      _Gatineo.NEEDS.forEach(function (need, i) {
+	        var x = 120 + i * 140;
+	        var b = _this2.add.sprite(x, 330, 'balaozinho', i);
+	        b.anchor.setTo(0.5, 1);
+	        var seta = _this2.add.text(x, 348, '▼', (0, _utils.textStyle)(10, '#ffd1e3', { strokeThickness: 0 }));
+	        seta.anchor.setTo(0.5, 0);
+	        var item = _this2.add.sprite(x, 395, need.item, 0);
+	        item.anchor.setTo(0.5);
+	        if (item.width > 104) item.scale.setTo(104 / item.width);
+	        var nome = _this2.add.text(x, 428, need.nome, (0, _utils.textStyle)(8, '#ffffff', { strokeThickness: 0 }));
+	        nome.anchor.setTo(0.5, 0);
+	      });
+	
+	      var hearts = (0, _utils.makeHeart)(this.game);
+	      for (var i = 0; i < 3; i++) {
+	        this.add.sprite(100 + i * 18, 462, hearts);
+	      }var pac = this.add.text(166, 458, '= paciência. Demorou? Perde um coração.\n' + 'No último ele fica VERMELHO piscando: se demorar\n' + 'mais, ele some (-1 vida, -1 gatineo). 0 vidas = fim!', (0, _utils.textStyle)(8, '#ffffff', { strokeThickness: 0, align: 'left' }));
+	      pac.lineSpacing = 6;
+	
+	      var go = this.add.text(400, 530, 'clique pra jogar!', (0, _utils.textStyle)(14, '#7bd389'));
+	      go.anchor.setTo(0.5);
+	      this.add.tween(go).to({ alpha: 0.3 }, 600, _phaser2.default.Easing.Sinusoidal.InOut, true, 0, -1, true);
+	
+	      // atraso curtinho pro clique da tela anterior não pular as instruções
+	      this.time.events.add(400, function () {
+	        _this2.input.onDown.addOnce(function () {
+	          return _this2.state.start('Game');
+	        });
+	      });
+	    }
+	  }]);
+	
+	  return _class;
+	}(_phaser2.default.State);
+	
+	exports.default = _class;
+
+/***/ },
+/* 311 */
+/*!********************************!*\
+  !*** ./src/sprites/Gatineo.js ***!
+  \********************************/
+/***/ function(module, exports, __webpack_require__) {
+
+	'use strict';
+	
+	Object.defineProperty(exports, "__esModule", {
+	  value: true
+	});
+	exports.FLOOR = exports.NEEDS = undefined;
+	
+	var _createClass = function () { function defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } } return function (Constructor, protoProps, staticProps) { if (protoProps) defineProperties(Constructor.prototype, protoProps); if (staticProps) defineProperties(Constructor, staticProps); return Constructor; }; }();
+	
+	var _get = function get(object, property, receiver) { if (object === null) object = Function.prototype; var desc = Object.getOwnPropertyDescriptor(object, property); if (desc === undefined) { var parent = Object.getPrototypeOf(object); if (parent === null) { return undefined; } else { return get(parent, property, receiver); } } else if ("value" in desc) { return desc.value; } else { var getter = desc.get; if (getter === undefined) { return undefined; } return getter.call(receiver); } };
+	
+	var _phaser = __webpack_require__(/*! phaser */ 303);
+	
+	var _phaser2 = _interopRequireDefault(_phaser);
+	
+	var _utils = __webpack_require__(/*! ../utils */ 308);
+	
+	function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }
+	
+	function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
+	
+	function _possibleConstructorReturn(self, call) { if (!self) { throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); } return call && (typeof call === "object" || typeof call === "function") ? call : self; }
+	
+	function _inherits(subClass, superClass) { if (typeof superClass !== "function" && superClass !== null) { throw new TypeError("Super expression must either be null or a function, not " + typeof superClass); } subClass.prototype = Object.create(superClass && superClass.prototype, { constructor: { value: subClass, enumerable: false, writable: true, configurable: true } }); if (superClass) Object.setPrototypeOf ? Object.setPrototypeOf(subClass, superClass) : subClass.__proto__ = superClass; }
+	
+	// Cada necessidade tem o mesmo índice do frame do balãozinho e do item na sala
+	var NEEDS = exports.NEEDS = [{ item: 'racao', nome: 'ração', fazendo: 'nham nham!' }, { item: 'aguinha', nome: 'aguinha', fazendo: 'glub glub!' }, { item: 'caixinha', nome: 'caixinha', fazendo: 'ufa, que alívio' }, { item: 'almofadinha', nome: 'almofadinha', fazendo: 'zzz...' }, { item: 'brinquedinho', nome: 'brinquedinho', fazendo: 'brincando!' }];
+	
+	var FLOOR = exports.FLOOR = { left: 60, right: 740, top: 260, bottom: 560 };
+	
+	var MAX_LIFE = 3;
+	var PATIENCE_TICK = 5000; // a cada 5s pedindo sem ser atendido, perde 1 coração
+	var BUSY_TIME = 4000; // quanto tempo ele fica comendo/dormindo/etc
+	
+	var Gatineo = function (_Phaser$Sprite) {
+	  _inherits(Gatineo, _Phaser$Sprite);
+	
+	  function Gatineo(_ref) {
+	    var game = _ref.game;
+	    var x = _ref.x;
+	    var y = _ref.y;
+	    var asset = _ref.asset;
+	    var tint = _ref.tint;
+	    var ui = _ref.ui;
+	    var hearts = _ref.hearts;
+	    var onHappy = _ref.onHappy;
+	    var onLeave = _ref.onLeave;
+	
+	    _classCallCheck(this, Gatineo);
+	
+	    var _this = _possibleConstructorReturn(this, (Gatineo.__proto__ || Object.getPrototypeOf(Gatineo)).call(this, game, x, y, asset));
+	
+	    _this.anchor.setTo(0.5, 0.9); // ancorado nos pés
+	    _this.tint = tint;
+	    _this.baseTint = tint;
+	    _this.animations.add('walk', [0, 1], 4, true);
+	
+	    _this.mood = 'idle'; // idle | needs | busy | leaving
+	    _this.status = -1;
+	    _this.life = MAX_LIFE;
+	    _this.onHappy = onHappy;
+	    _this.onLeave = onLeave;
+	    _this.heartBmd = hearts;
+	
+	    // --- UI do gatinho (fica num grupo por cima de tudo) ---
+	    _this.balao = game.add.sprite(0, 0, 'balaozinho', 0, ui);
+	    _this.balao.anchor.setTo(0.5, 1);
+	    _this.balao.visible = false;
+	
+	    _this.pips = [];
+	    for (var i = 0; i < MAX_LIFE; i++) {
+	      var p = game.add.sprite(0, 0, hearts, null, ui);
+	      p.anchor.setTo(0.5);
+	      p.visible = false;
+	      _this.pips.push(p);
+	    }
+	
+	    _this.label = game.add.text(0, 0, '', (0, _utils.textStyle)(10), ui);
+	    _this.label.anchor.setTo(0.5, 1);
+	    _this.label.visible = false;
+	
+	    _this.bar = game.add.graphics(0, 0, ui);
+	
+	    // --- arrastar ---
+	    _this.inputEnabled = true;
+	    _this.input.useHandCursor = true;
+	    _this.input.enableDrag();
+	    _this.events.onDragStart.add(function () {
+	      _this.dragging = true;
+	      _this.stopWalking();
+	    });
+	    _this.events.onDragStop.add(function () {
+	      _this.dragging = false;
+	      _this.clampToFloor();
+	      if (_this.onDropped) _this.onDropped(_this);
+	    });
+	
+	    // --- timers ---
+	    _this.timer = game.time.create(false);
+	    _this.timer.loop(PATIENCE_TICK, _this.patienceTick, _this);
+	    _this.timer.loop(3500, function () {
+	      if (Math.random() < 0.6) _this.wander();
+	    }, _this);
+	    _this.timer.start();
+	
+	    // entra com um "pop" e um miau
+	    _this.scale.setTo(0);
+	    game.add.tween(_this.scale).to({ x: 1, y: 1 }, 400, _phaser2.default.Easing.Back.Out, true);
+	    _this.say('miau!', 1200);
+	    _this.scheduleNeed((0, _utils.rand)(1500, 3000));
+	    return _this;
+	  }
+	
+	  _createClass(Gatineo, [{
+	    key: 'scheduleNeed',
+	    value: function scheduleNeed(delay) {
+	      this.timer.add(delay, this.askSomething, this);
+	    }
+	  }, {
+	    key: 'askSomething',
+	    value: function askSomething() {
+	      if (this.mood !== 'idle') return;
+	      this.mood = 'needs';
+	      this.status = Math.floor(Math.random() * NEEDS.length);
+	      this.life = MAX_LIFE;
+	      this.balao.frame = this.status;
+	      this.balao.visible = true;
+	      this.balao.scale.setTo(0);
+	      this.game.add.tween(this.balao.scale).to({ x: 1, y: 1 }, 300, _phaser2.default.Easing.Back.Out, true);
+	      this.drawPips();
+	    }
+	  }, {
+	    key: 'patienceTick',
+	    value: function patienceTick() {
+	      var _this2 = this;
+	
+	      if (this.mood !== 'needs') return;
+	      this.life -= 1;
+	      this.drawPips();
+	      if (this.life <= 0) {
+	        this.leave();return;
+	      }
+	      // pisca vermelho rapidinho pra mostrar que perdeu paciência
+	      this.tint = 0xff8080;
+	      this.timer.add(200, function () {
+	        if (_this2.mood === 'needs' && _this2.life > 1) _this2.tint = _this2.baseTint;
+	      });
+	      if (this.life === 1) this.say('tô bravo!', 1500, '#ff6b6b');
+	    }
+	  }, {
+	    key: 'drawPips',
+	    value: function drawPips() {
+	      var _this3 = this;
+	
+	      this.pips.forEach(function (p, i) {
+	        p.visible = _this3.mood === 'needs';
+	        p.alpha = i < _this3.life ? 1 : 0.25;
+	        p.tint = i < _this3.life ? 0xffffff : 0x555555;
+	      });
+	    }
+	
+	    // acertou o item!
+	
+	  }, {
+	    key: 'satisfy',
+	    value: function satisfy(item) {
+	      var need = NEEDS[this.status];
+	      var sleeping = this.status === 3;
+	      this.mood = 'busy';
+	      this.status = -1;
+	      this.stopWalking();
+	      this.input.draggable = false;
+	      this.balao.visible = false;
+	      this.drawPips();
+	
+	      // vai pra cima do item
+	      this.x = item.x + item.width / 2;
+	      this.y = item.y + item.height * 0.75;
+	      this.scale.x = 1;
+	
+	      this.busyStart = this.game.time.now;
+	      this.say(need.fazendo, BUSY_TIME);
+	      if (this.onHappy) this.onHappy(this);
+	
+	      if (sleeping) {
+	        // dormindo: deitadinho, escurece um pouco e solta "z"s
+	        this.scale.y = 0.85;
+	        this.tint = _phaser2.default.Color.interpolateColor(this.baseTint, 0x6a5a9a, 100, 35);
+	        this.zLoop = this.timer.loop(700, this.floatZ, this);
+	        this.floatZ();
+	      } else {
+	        // comendo/bebendo/brincando: balança
+	        this.busyTween = this.game.add.tween(this).to({ y: this.y - 6 }, 250, _phaser2.default.Easing.Sinusoidal.InOut, true, 0, -1, true);
+	        this.animations.play('walk');
+	      }
+	
+	      this.timer.add(BUSY_TIME, this.finishBusy, this);
+	    }
+	  }, {
+	    key: 'finishBusy',
+	    value: function finishBusy() {
+	      if (this.zLoop) {
+	        this.timer.remove(this.zLoop);this.zLoop = null;
+	      }
+	      if (this.busyTween) {
+	        this.busyTween.stop();this.busyTween = null;
+	      }
+	      this.animations.stop('walk');
+	      this.frame = 0;
+	      this.scale.y = 1;
+	      this.tint = this.baseTint;
+	      this.bar.clear();
+	      this.mood = 'idle';
+	      this.input.draggable = true;
+	      this.say('prontinho!', 900, '#7bd389');
+	      this.wander();
+	      this.scheduleNeed((0, _utils.rand)(6000, 10000));
+	    }
+	
+	    // item errado
+	
+	  }, {
+	    key: 'complain',
+	    value: function complain() {
+	      if (this.mood !== 'needs') return;
+	      this.say('não é isso!', 1000, '#ffd166');
+	    }
+	
+	    // demorou demais no vermelho: some (a casa perde 1 vida e 1 gatineo)
+	
+	  }, {
+	    key: 'leave',
+	    value: function leave() {
+	      var _this4 = this;
+	
+	      this.mood = 'leaving';
+	      this.stopWalking();
+	      this.inputEnabled = false;
+	      this.balao.visible = false;
+	      this.drawPips();
+	      this.tint = 0xff3b3b;
+	      this.say('hmpf!', 1500, '#ff6b6b');
+	      var t = this.game.add.tween(this.scale).to({ x: 0, y: 0 }, 700, _phaser2.default.Easing.Back.In, true, 500);
+	      this.game.add.tween(this).to({ alpha: 0 }, 700, _phaser2.default.Easing.Linear.None, true, 500);
+	      t.onComplete.addOnce(function () {
+	        if (_this4.onLeave) _this4.onLeave(_this4);
+	        _this4.destroy();
+	      });
+	    }
+	  }, {
+	    key: 'wander',
+	    value: function wander() {
+	      var _this5 = this;
+	
+	      if (this.dragging || this.mood === 'busy' || this.mood === 'leaving') return;
+	      var tx = _phaser2.default.Math.clamp(this.x + (0, _utils.rand)(-160, 160), FLOOR.left, FLOOR.right);
+	      var ty = _phaser2.default.Math.clamp(this.y + (0, _utils.rand)(-90, 90), FLOOR.top, FLOOR.bottom);
+	      this.scale.x = tx > this.x ? -1 : 1; // o sprite olha pra esquerda
+	      this.stopWalking();
+	      this.animations.play('walk');
+	      var dist = _phaser2.default.Math.distance(this.x, this.y, tx, ty);
+	      this.walkTween = this.game.add.tween(this).to({ x: tx, y: ty }, dist * 18 + 300, _phaser2.default.Easing.Linear.None, true);
+	      this.walkTween.onComplete.addOnce(function () {
+	        _this5.animations.stop('walk');
+	        _this5.frame = 0;
+	      });
+	    }
+	  }, {
+	    key: 'stopWalking',
+	    value: function stopWalking() {
+	      if (this.walkTween) {
+	        this.walkTween.stop();this.walkTween = null;
+	      }
+	      if (this.mood !== 'busy') {
+	        this.animations.stop('walk');
+	        this.frame = 0;
+	      }
+	    }
+	  }, {
+	    key: 'clampToFloor',
+	    value: function clampToFloor() {
+	      this.x = _phaser2.default.Math.clamp(this.x, FLOOR.left, FLOOR.right);
+	      this.y = _phaser2.default.Math.clamp(this.y, FLOOR.top, FLOOR.bottom);
+	    }
+	  }, {
+	    key: 'say',
+	    value: function say(text, ms) {
+	      var _this6 = this;
+	
+	      var color = arguments.length <= 2 || arguments[2] === undefined ? '#ffffff' : arguments[2];
+	
+	      this.label.setText(text);
+	      this.label.fill = color;
+	      this.label.visible = true;
+	      if (this.sayTimer) this.timer.remove(this.sayTimer);
+	      this.sayTimer = this.timer.add(ms, function () {
+	        _this6.label.visible = false;_this6.sayTimer = null;
+	      });
+	    }
+	  }, {
+	    key: 'floatZ',
+	    value: function floatZ() {
+	      var z = this.game.add.text(this.x + 20 + (0, _utils.rand)(-6, 6), this.y - 60, 'z', (0, _utils.textStyle)(12, '#cfc3ff'), this.label.parent);
+	      z.anchor.setTo(0.5);
+	      var t = this.game.add.tween(z).to({ y: z.y - 40, x: z.x + 15, alpha: 0 }, 1400, _phaser2.default.Easing.Linear.None, true);
+	      t.onComplete.addOnce(function () {
+	        return z.destroy();
+	      });
+	    }
+	  }, {
+	    key: 'update',
+	    value: function update() {
+	      var _this7 = this;
+	
+	      if (!this.alive) return;
+	      var top = this.y - 72;
+	      this.balao.x = this.x + 30;
+	      this.balao.y = top + 6;
+	      // com 1 coração só: gatinho e balão piscam vermelho (vai sumir se não for atendido!)
+	      if (this.mood === 'needs' && this.life === 1) {
+	        var on = this.game.time.now % 400 < 200;
+	        this.tint = on ? 0xff3b3b : this.baseTint;
+	        this.balao.tint = on ? 0xff9a9a : 0xffffff;
+	      } else {
+	        this.balao.tint = 0xffffff;
+	      }
+	
+	      this.label.x = this.x;
+	      this.label.y = this.balao.visible ? top - 46 : top - 4;
+	
+	      this.pips.forEach(function (p, i) {
+	        p.x = _this7.x + (i - 1) * 18;
+	        p.y = _this7.y + 14;
+	      });
+	
+	      this.bar.clear();
+	      if (this.mood === 'busy') {
+	        var pct = Math.min(1, (this.game.time.now - this.busyStart) / BUSY_TIME);
+	        this.bar.beginFill(0x3b2d4f, 0.8);
+	        this.bar.drawRect(this.x - 27, this.y + 10, 54, 8);
+	        this.bar.beginFill(0x7bd389);
+	        this.bar.drawRect(this.x - 25, this.y + 12, 50 * pct, 4);
+	        this.bar.endFill();
+	      }
+	    }
+	  }, {
+	    key: 'destroy',
+	    value: function destroy() {
+	      if (this.timer) {
+	        this.timer.destroy();this.timer = null;
+	      }
+	      ;[this.balao, this.label, this.bar].concat(this.pips || []).forEach(function (o) {
+	        if (o && o.game) o.destroy();
+	      });
+	      _get(Gatineo.prototype.__proto__ || Object.getPrototypeOf(Gatineo.prototype), 'destroy', this).call(this);
+	    }
+	  }]);
+	
+	  return Gatineo;
+	}(_phaser2.default.Sprite);
+	
+	exports.default = Gatineo;
+
+/***/ },
+/* 312 */
 /*!****************************!*\
   !*** ./src/states/Game.js ***!
   \****************************/
@@ -112523,7 +113160,7 @@
 	
 	var _phaser2 = _interopRequireDefault(_phaser);
 	
-	var _Gatineo = __webpack_require__(/*! ../sprites/Gatineo */ 310);
+	var _Gatineo = __webpack_require__(/*! ../sprites/Gatineo */ 311);
 	
 	var _Gatineo2 = _interopRequireDefault(_Gatineo);
 	
@@ -112538,6 +113175,225 @@
 	function _inherits(subClass, superClass) { if (typeof superClass !== "function" && superClass !== null) { throw new TypeError("Super expression must either be null or a function, not " + typeof superClass); } subClass.prototype = Object.create(superClass && superClass.prototype, { constructor: { value: subClass, enumerable: false, writable: true, configurable: true } }); if (superClass) Object.setPrototypeOf ? Object.setPrototypeOf(subClass, superClass) : subClass.__proto__ = superClass; } /* globals __DEV__ */
 	
 	
+	var CASA_VIDAS = 3; // quantos gatinhos bravos até o fim de jogo
+	var MAX_GATOS = 6;
+	var TINTS = [0xffffff, 0xffd9a8, 0xd0d0d0, 0xffbfd3, 0xbfe3ff, 0xdccbff, 0xfff1a8, 0xc8f2c2];
+	
+	var _class = function (_Phaser$State) {
+	  _inherits(_class, _Phaser$State);
+	
+	  function _class() {
+	    _classCallCheck(this, _class);
+	
+	    return _possibleConstructorReturn(this, (_class.__proto__ || Object.getPrototypeOf(_class)).apply(this, arguments));
+	  }
+	
+	  _createClass(_class, [{
+	    key: 'create',
+	    value: function create() {
+	      var _this2 = this;
+	
+	      this.counterLife = CASA_VIDAS;
+	      this.countergatineos = 0;
+	      this.counterPontos = 0;
+	      this.totalGatineos = 0;
+	      this.cats = [];
+	
+	      this.add.sprite(0, 0, 'background');
+	
+	      this.floor = this.add.group();
+	      this.catGroup = this.add.group();
+	      this.ui = this.add.group();
+	
+	      this.hearts = (0, _utils.makeHeart)(this.game);
+	
+	      this.score = this.add.text(250, 140, '', (0, _utils.textStyle)(10, '#77BFA3', { stroke: '#ffffff', strokeThickness: 0 }));
+	      this.score.anchor.setTo(0.5);
+	
+	      // os itens: índice igual ao de NEEDS / frames do balãozinho
+	      var pos = {
+	        racao: [20, 490],
+	        aguinha: [140, 555],
+	        caixinha: [260, 205],
+	        almofadinha: [420, 530],
+	        brinquedinho: [660, 480]
+	      };
+	      this.items = _Gatineo.NEEDS.map(function (n) {
+	        return _this2.add.sprite(pos[n.item][0], pos[n.item][1], n.item, 0, _this2.floor);
+	      });
+	      var brinquedo = this.items[4];
+	      brinquedo.animations.add('bounce');
+	      brinquedo.animations.play('bounce', 2, true);
+	
+	      // botão de som (ou tecla M)
+	      this.somBtn = this.add.text(788, 12, '', (0, _utils.textStyle)(8, '#ffffff', { font: '8px "Press Start 2P", sans-serif' }), this.ui);
+	      this.somBtn.anchor.setTo(1, 0);
+	      this.somBtn.inputEnabled = true;
+	      this.somBtn.input.useHandCursor = true;
+	      this.somBtn.events.onInputDown.add(this.toggleSom, this);
+	      this.input.keyboard.addKey(_phaser2.default.Keyboard.M).onDown.add(this.toggleSom, this);
+	      this.updateSomBtn();
+	
+	      // primeiro gatinho logo de cara, depois um novo a cada 12s
+	      this.time.events.add(600, this.novoGatineo, this);
+	      this.time.events.loop(12000, this.novoGatineo, this);
+	    }
+	  }, {
+	    key: 'novoGatineo',
+	    value: function novoGatineo() {
+	      var _this3 = this;
+	
+	      if (this.cats.length >= MAX_GATOS) return;
+	      this.countergatineos += 1;
+	      this.totalGatineos += 1;
+	      var cat = new _Gatineo2.default({
+	        game: this.game,
+	        x: (0, _utils.rand)(220, 580),
+	        y: (0, _utils.rand)(320, 440),
+	        asset: 'gatineo',
+	        tint: _phaser2.default.ArrayUtils.getRandomItem(TINTS),
+	        ui: this.ui,
+	        hearts: this.hearts,
+	        onHappy: function onHappy(c) {
+	          return _this3.pontua(c);
+	        },
+	        onLeave: function onLeave(c) {
+	          return _this3.foiEmbora(c);
+	        }
+	      });
+	      cat.onDropped = function (c) {
+	        return _this3.checkCat(c, true);
+	      };
+	      this.catGroup.add(cat);
+	      this.cats.push(cat);
+	    }
+	  }, {
+	    key: 'toggleSom',
+	    value: function toggleSom() {
+	      // se o navegador bloqueou a música, o clique serve pra liberar e tocar
+	      if ((0, _utils.musicBlocked)(this.game)) (0, _utils.startMusic)(this.game);else this.sound.mute = !this.sound.mute;
+	      this.updateSomBtn();
+	    }
+	  }, {
+	    key: 'updateSomBtn',
+	    value: function updateSomBtn() {
+	      var bloqueada = (0, _utils.musicBlocked)(this.game);
+	      var txt = bloqueada ? '♪ clique pra tocar música' : this.sound.mute ? 'som: off (M)' : 'som: on (M)';
+	      if (this.somBtn.text !== txt) {
+	        this.somBtn.setText(txt);
+	        this.somBtn.fill = bloqueada ? '#ffd166' : '#ffffff';
+	        this.somBtn.fontSize = bloqueada ? 10 : 8;
+	      }
+	    }
+	  }, {
+	    key: 'checkCat',
+	    value: function checkCat(cat, fromDrop) {
+	      if (cat.mood !== 'needs') return;
+	      var cb = cat.getBounds();
+	      // pega só a parte de baixo do gato (as patinhas) pra ficar mais justo
+	      var feet = new _phaser2.default.Rectangle(cb.x + 10, cb.y + cb.height * 0.5, cb.width - 20, cb.height * 0.5);
+	      var wrong = false;
+	      for (var i = 0; i < this.items.length; i++) {
+	        if (_phaser2.default.Rectangle.intersects(feet, this.items[i].getBounds())) {
+	          if (cat.status === i) {
+	            cat.satisfy(this.items[i]);return;
+	          }
+	          wrong = true;
+	        }
+	      }
+	      if (wrong && fromDrop) cat.complain();
+	    }
+	  }, {
+	    key: 'pontua',
+	    value: function pontua(cat) {
+	      var _this4 = this;
+	
+	      this.counterPontos += 20;
+	      var t = this.add.text(cat.x, cat.y - 90, '+20', (0, _utils.textStyle)(14, '#ff6fa3'), this.ui);
+	      t.anchor.setTo(0.5);
+	      var h = this.add.sprite(cat.x + 40, cat.y - 92, this.hearts, null, this.ui);
+	      h.anchor.setTo(0.5);
+	      h.scale.setTo(1.5);[t, h].forEach(function (o) {
+	        _this4.add.tween(o).to({ y: o.y - 50, alpha: 0 }, 1200, _phaser2.default.Easing.Quadratic.Out, true).onComplete.addOnce(function () {
+	          return o.destroy();
+	        });
+	      });
+	    }
+	  }, {
+	    key: 'foiEmbora',
+	    value: function foiEmbora(cat) {
+	      var _this5 = this;
+	
+	      this.cats = this.cats.filter(function (c) {
+	        return c !== cat;
+	      });
+	      this.counterLife -= 1;
+	      this.countergatineos = Math.max(0, this.countergatineos - 1);
+	      this.camera.shake(0.008, 250);
+	      this.camera.flash(0xff3b3b, 250);
+	      if (this.counterLife <= 0) {
+	        this.time.events.add(800, function () {
+	          _this5.state.start('GameOver', true, false, _this5.counterPontos, _this5.totalGatineos);
+	        });
+	      }
+	    }
+	  }, {
+	    key: 'update',
+	    value: function update() {
+	      var _this6 = this;
+	
+	      this.updateSomBtn();
+	      // gatinho andando sozinho também conta se esbarrar no item certo
+	      this.cats.forEach(function (c) {
+	        if (!c.dragging) _this6.checkCat(c, false);
+	      });
+	      this.catGroup.sort('y', _phaser2.default.Group.SORT_ASCENDING);
+	
+	      this.score.setText('Pontos de Atração: ' + this.counterPontos + '\nGatineos: ' + this.countergatineos + '  Vidas: ' + Math.max(0, this.counterLife));
+	    }
+	  }, {
+	    key: 'render',
+	    value: function render() {
+	      if (true) {
+	        // this.game.debug.spriteInfo(this.gatineo, 32, 32)
+	      }
+	    }
+	  }]);
+	
+	  return _class;
+	}(_phaser2.default.State);
+	
+	exports.default = _class;
+
+/***/ },
+/* 313 */
+/*!********************************!*\
+  !*** ./src/states/GameOver.js ***!
+  \********************************/
+/***/ function(module, exports, __webpack_require__) {
+
+	'use strict';
+	
+	Object.defineProperty(exports, "__esModule", {
+	  value: true
+	});
+	
+	var _createClass = function () { function defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } } return function (Constructor, protoProps, staticProps) { if (protoProps) defineProperties(Constructor.prototype, protoProps); if (staticProps) defineProperties(Constructor, staticProps); return Constructor; }; }();
+	
+	var _phaser = __webpack_require__(/*! phaser */ 303);
+	
+	var _phaser2 = _interopRequireDefault(_phaser);
+	
+	var _utils = __webpack_require__(/*! ../utils */ 308);
+	
+	function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }
+	
+	function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
+	
+	function _possibleConstructorReturn(self, call) { if (!self) { throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); } return call && (typeof call === "object" || typeof call === "function") ? call : self; }
+	
+	function _inherits(subClass, superClass) { if (typeof superClass !== "function" && superClass !== null) { throw new TypeError("Super expression must either be null or a function, not " + typeof superClass); } subClass.prototype = Object.create(superClass && superClass.prototype, { constructor: { value: subClass, enumerable: false, writable: true, configurable: true } }); if (superClass) Object.setPrototypeOf ? Object.setPrototypeOf(subClass, superClass) : subClass.__proto__ = superClass; }
+	
 	var _class = function (_Phaser$State) {
 	  _inherits(_class, _Phaser$State);
 	
@@ -112549,237 +113405,46 @@
 	
 	  _createClass(_class, [{
 	    key: 'init',
-	    value: function init() {}
-	  }, {
-	    key: 'preload',
-	    value: function preload() {}
+	    value: function init() {
+	      var pontos = arguments.length <= 0 || arguments[0] === undefined ? 0 : arguments[0];
+	      var gatineos = arguments.length <= 1 || arguments[1] === undefined ? 0 : arguments[1];
+	
+	      this.pontos = pontos;
+	      this.gatineos = gatineos;
+	    }
 	  }, {
 	    key: 'create',
 	    value: function create() {
+	      var _this2 = this;
 	
-	      this.counterLife = 3;
-	      this.countergatineos = 0;
-	      this.counterPontos = 0;
+	      this.add.sprite(0, 0, 'background');
+	      var panel = this.add.graphics(0, 0);
+	      panel.beginFill(0x3b2d4f, 0.88);
+	      panel.drawRoundedRect(160, 150, 480, 300, 16);
+	      panel.endFill();
 	
-	      //var music = game.add.audio('som');
-	      //music.play();
-	      var background = this.game.add.sprite(0, 0, 'background');
+	      var t = this.add.text(400, 210, 'fim de jogo!', (0, _utils.textStyle)(24, '#ffd1e3'));
+	      t.anchor.setTo(0.5);
 	
-	      this.score = this.add.text(250, 140, "Pontos de Atração: " + this.counterPontos + '\n Gatineos: ' + this.countergatineos + " Vidas: " + this.counterLife);
-	      this.score.font = 'Press Start 2P';
-	      this.score.fontSize = 10;
-	      this.score.fill = '#77BFA3';
-	      this.score.anchor.setTo(0.5);
+	      var s = this.add.text(400, 300, 'Os gatinhos ficaram bravos e\nforam embora...\n\n' + 'Pontos de Atração: ' + this.pontos + '\nGatineos que vieram: ' + this.gatineos, (0, _utils.textStyle)(11, '#ffffff', { strokeThickness: 0 }));
+	      s.anchor.setTo(0.5);
+	      s.lineSpacing = 6;
 	
-	      this.point = game.add.text(0, 0, "");
-	      this.point.font = 'Press Start 2P';
+	      var go = this.add.text(400, 405, 'clique pra jogar de novo', (0, _utils.textStyle)(12, '#7bd389'));
+	      go.anchor.setTo(0.5);
+	      this.add.tween(go).to({ alpha: 0.3 }, 600, _phaser2.default.Easing.Sinusoidal.InOut, true, 0, -1, true);
 	
-	      this.items = createFurniture();
-	
-	      var gatineoTimer = game.time.create(false);
-	      //timer.loop(13000, changeStatus, this);
-	      //timer.loop(5000, checkStatus, this);
-	      gatineoTimer.loop(15000, novoGatineo, this);
-	      gatineoTimer.start();
-	
-	      function novoGatineo() {
-	        this.countergatineos += 1;
-	        this.gatineo = new _Gatineo2.default({
-	          game: this.game,
-	          x: this.game.world.centerX,
-	          y: this.game.world.centerY,
-	          asset: 'gatineo'
+	      // pequeno atraso pra um clique perdido do jogo não pular a tela
+	      this.time.events.add(700, function () {
+	        _this2.input.onDown.addOnce(function () {
+	          return _this2.state.start('Game');
 	        });
-	        this.gatineo.tint = Math.random() * 0xffffff;
-	
-	        // set the sprite width to 30% of the game width
-	        this.game.add.existing(this.gatineo);
-	      }
-	
-	      function createFurniture() {
-	        var almofadinha = game.add.sprite(420, 530, 'almofadinha');
-	        var aguinha = game.add.sprite(140, 555, 'aguinha');
-	        var racao = game.add.sprite(20, 490, 'racao');
-	        var caixinha = game.add.sprite(260, 205, 'caixinha');
-	        var brinquedinho = game.add.sprite(660, 480, 'brinquedinho');
-	        var bounce = brinquedinho.animations.add('bounce');
-	        brinquedinho.animations.play('bounce', 2, true);
-	        return [racao, aguinha, caixinha, almofadinha, brinquedinho];
-	      }
-	    }
-	  }, {
-	    key: 'update',
-	    value: function update() {
-	      this.score.setText("Pontos de Atração: " + this.counterPontos + '\n Gatineos: ' + this.countergatineos + " Vidas: " + this.counterLife);
-	    }
-	  }, {
-	    key: 'render',
-	    value: function render() {
-	      if (true) {
-	        //this.game.debug.spriteInfo(this.gatineo, 32, 32)
-	      }
+	      });
 	    }
 	  }]);
 	
 	  return _class;
 	}(_phaser2.default.State);
-	
-	exports.default = _class;
-
-/***/ },
-/* 310 */
-/*!********************************!*\
-  !*** ./src/sprites/Gatineo.js ***!
-  \********************************/
-/***/ function(module, exports, __webpack_require__) {
-
-	'use strict';
-	
-	Object.defineProperty(exports, "__esModule", {
-			value: true
-	});
-	
-	var _createClass = function () { function defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } } return function (Constructor, protoProps, staticProps) { if (protoProps) defineProperties(Constructor.prototype, protoProps); if (staticProps) defineProperties(Constructor, staticProps); return Constructor; }; }();
-	
-	var _phaser = __webpack_require__(/*! phaser */ 303);
-	
-	var _phaser2 = _interopRequireDefault(_phaser);
-	
-	function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }
-	
-	function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
-	
-	function _possibleConstructorReturn(self, call) { if (!self) { throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); } return call && (typeof call === "object" || typeof call === "function") ? call : self; }
-	
-	function _inherits(subClass, superClass) { if (typeof superClass !== "function" && superClass !== null) { throw new TypeError("Super expression must either be null or a function, not " + typeof superClass); } subClass.prototype = Object.create(superClass && superClass.prototype, { constructor: { value: subClass, enumerable: false, writable: true, configurable: true } }); if (superClass) Object.setPrototypeOf ? Object.setPrototypeOf(subClass, superClass) : subClass.__proto__ = superClass; }
-	
-	var _class = function (_Phaser$Sprite) {
-			_inherits(_class, _Phaser$Sprite);
-	
-			function _class(_ref) {
-					var game = _ref.game;
-					var x = _ref.x;
-					var y = _ref.y;
-					var asset = _ref.asset;
-	
-					_classCallCheck(this, _class);
-	
-					var _this = _possibleConstructorReturn(this, (_class.__proto__ || Object.getPrototypeOf(_class)).call(this, game, x, y, asset));
-	
-					_this.game = game;
-					_this.anchor.setTo(0.5);
-					_this.game.physics.arcade.enable(_this);
-	
-					var walk = _this.animations.add('walk');
-					walk.enableUpdate = true;
-					_this.animations.play('walk', 3, true);
-					_this.status = -1;
-					_this.life = 3;
-					_this.gatineoTween = _this.game.add.tween(_this);
-	
-					_this.balaozinho = game.add.sprite(0, 0, 'balaozinho');
-					_this.balaozinho.visible = false;
-	
-					_this.inputEnabled = true;
-					_this.input.enableDrag();
-					_this.events.onDragStart.add(onDragStart, _this);
-					_this.events.onDragStop.add(function (currentSprite, endSprite) {
-							if (!_this.game.physics.arcade.overlap(currentSprite, endSprite, function () {
-									currentSprite.input.draggable = false;
-									currentSprite.position.copyFrom(endSprite.position);
-									currentSprite.anchor.setTo(endSprite.anchor.x, endSprite.anchor.y);
-							})) {
-									currentSprite.position.copyFrom(currentSprite.originalPosition);
-							}
-							if (_this.status != -1) {
-									_this.balaozinho.visible = true;
-							}
-					}, _this);
-	
-					var timer = game.time.create(false);
-					timer.loop(20000, changeStatus, _this);
-					timer.loop(5000, checkStatus, _this);
-					timer.loop(15000, walking, _this);
-					timer.start();
-	
-					function changeStatus() {
-							if (this.balaozinho.visible == false) {
-									this.balaozinho.visible = true;
-									var status = Math.floor(Math.random() * 5 + 1);
-									this.status = status - 1;
-									this.balaozinho.animations.frame = status - 1;
-							}
-					}
-	
-					function checkStatus() {
-							if (this.status != -1) {
-									this.life -= 1;
-							}
-					}
-	
-					function walking() {
-							//if (this.gatineo.status == -1){
-							var walkDirection = Math.floor(Math.random() * 4 + 1);
-							//Se for 1 ou 2 o gato anda no eito x, se for impar o eixo x e' decrescido
-							if (walkDirection <= 2) {
-	
-									var positionTweenX = this.x + 120 * Math.pow(-1, walkDirection);
-									this.gatineoTween.to({ x: positionTweenX }, 3000, 'Linear', true, 0);
-							} else {
-									var positionTweenY = this.y + 120 * Math.pow(-1, walkDirection);
-									if (positionTweenY > 185 && positionTweenY < 500) {
-											this.gatineoTween.to({ y: positionTweenY }, 3000, 'Linear', true, 0);
-									}
-							}
-							this.animations.frame = 1;
-					}
-	
-					function onDragStart() {
-							this.balaozinho.visible = false;
-					}
-	
-					function createBalaozinho() {}
-					//console.log(this.balaozinho)
-	
-					return _this;
-			}
-	
-			_createClass(_class, [{
-					key: 'update',
-					value: function update() {
-							var _this2 = this;
-	
-							if (this.game.items) {
-									this.game.items.forEach(function (item, index) {
-											if (checkOverlap(item, _this2)) {
-													console.log("overlap!");
-													if (_this2.status == index) {
-															console.log("sadjusai");
-															_this2.game.point.visible = true;
-															_this2.game.point.setText("+20");
-															_this2.game.point.alignTo(_this2, _phaser2.default.TOP_TOP, 16);
-															_this2.game.counterPontos += 20;
-															_this2.balaozinho.visible = false;
-															_this2.status = -1;
-															_this2.life = 3;
-													}
-											}
-									});
-							}
-	
-							function checkOverlap(spriteA, spriteB) {
-									var boundsA = spriteA.getBounds();
-									var boundsB = spriteB.getBounds();
-	
-									return _phaser2.default.Rectangle.intersects(boundsA, boundsB);
-							}
-	
-							this.balaozinho.alignTo(this, _phaser2.default.TOP_RIGHT, 16);
-					}
-			}]);
-	
-			return _class;
-	}(_phaser2.default.Sprite);
 	
 	exports.default = _class;
 

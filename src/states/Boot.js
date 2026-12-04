@@ -5,8 +5,14 @@ export default class extends Phaser.State {
   init () {
     this.stage.backgroundColor = '#EDEEC9'
     this.fontsReady = false
-    this.musicReady = false
     this.fontsLoaded = this.fontsLoaded.bind(this)
+
+    // resolução fixa 800x600, escalada pra caber na janela e centralizada
+    this.scale.scaleMode = Phaser.ScaleManager.SHOW_ALL
+    this.scale.pageAlignHorizontally = true
+    this.scale.pageAlignVertically = true
+    this.stage.smoothed = false // pixel art nítida
+    Phaser.Canvas.setImageRenderingCrisp(this.game.canvas)
   }
 
   preload () {
@@ -14,12 +20,13 @@ export default class extends Phaser.State {
       google: {
         families: ['Press Start 2P']
       },
-      active: this.fontsLoaded
+      active: this.fontsLoaded,
+      inactive: this.fontsLoaded // se a fonte falhar, segue com a padrão em vez de travar
     })
+    // garantia extra: nunca ficar preso no "loading"
+    setTimeout(this.fontsLoaded, 4000)
 
-    //this.load.audio('som', ['./assets/music/gatineo_fofin.wav'])
-
-    let text = this.add.text(this.world.centerX, this.world.centerY, 'loading fonts', { font: '16px Arial', fill: '#dddddd', align: 'center' })
+    let text = this.add.text(this.world.centerX, this.world.centerY, 'carregando...', { font: '16px Arial', fill: '#999999', align: 'center' })
     text.anchor.setTo(0.5, 0.5)
 
     this.load.image('loaderBg', './assets/images/loader-bg.png')
@@ -27,11 +34,8 @@ export default class extends Phaser.State {
   }
 
   render () {
-    if (this.fontsReady) {
-      this.state.start('Splash')
-    }
-
-    if (this.musicReady) {
+    if (this.fontsReady && !this.started) {
+      this.started = true
       this.state.start('Splash')
     }
   }
@@ -39,5 +43,4 @@ export default class extends Phaser.State {
   fontsLoaded () {
     this.fontsReady = true
   }
-
 }
