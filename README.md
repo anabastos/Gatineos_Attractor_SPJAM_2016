@@ -9,20 +9,16 @@ A ideia é simples: montar uma casa de gato atraente pra que os gatinhos venham.
 
 ## Como jogar
 
-1. O gatinho aparece no meio da sala (a cada 15 segundos, e cada um com uma cor).
-2. Ele abre um **balãozinho** pedindo alguma coisa.
-3. **Arraste** o item certo pra cima dele: ração, aguinha, caixinha, almofadinha ou brinquedinho.
-4. Enquanto você não acerta, ele perde vida — e some depois de três erros seguidos.
-5. Os itens ficam espalhados pelo chão: arrastar de um lugar pro outro é parte do jogo.
+1. Clique em **começar** (é aí que a musiquinha liga) e depois em **jogar** na tela de instruções.
+2. Os gatinhos vão chegando na sala, cada um de uma cor.
+3. Quando um gatinho mostra um **balãozinho**, é uma necessidade dele.
+4. **Arraste o gatinho** até o item certo: ração, aguinha, caixinha, almofadinha ou brinquedinho.
+5. Acertou: ele fica um tempinho comendo/dormindo/brincando (barrinha verde) e você ganha +20.
+6. Demorou: ele perde corações. No último, fica **vermelho piscando** — se ainda assim demorar,
+   ele some e a casa perde **1 vida** e **1 gatineo**. Sem vidas, fim de jogo.
 
-O HUD no alto conta **Pontos de Atração**, **Gatineos** (quantos apareceram) e **Vidas**.
-
-## O que ficou de fora
-
-Joguei o que deu em 1 dia e meio. Não deu tempo de:
-
-- [ ] game over de verdade
-- [ ] spawn de gatinhos mais elaborado (o atual é um timer de 15s)
+O HUD no alto conta **Pontos de Atração**, **Gatineos** (na casa) e **Vidas**.
+Tecla **M** (ou o botão no canto) liga/desliga o som.
 
 ## Rodar local
 
@@ -46,8 +42,8 @@ python3 -m http.server 8000
 Se quiser mexer no código:
 
 ```bash
-npm install
-npm run dev    # webpack em watch
+npm install    # (node_modules já vem commitado)
+npm run dev    # webpack em watch, gera dist/bundle.js
 npm run deploy # bundle de produção
 ```
 
