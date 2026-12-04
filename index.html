@@ -1,28 +1,157 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 
 <head>
     <meta charset="UTF-8">
-    <title>Gatineo Attractor</title>
+    <title>Gatineos Attractor — jogue no navegador</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-    <meta name="HandheldFriendly" content="True">
-    <meta name="MobileOptimized" content="320">
-    <meta http-equiv="cleartype" content="on">
-
+    <meta name="description" content="Gatineos Attractor: jogo feito em 1 dia e meio na SPJAM 2016, em Phaser. Arraste os itens e atraia os gatinhos.">
+    <meta name="theme-color" content="#05070a">
     <style>
-        html,
+        :root { color-scheme: dark; }
+
+        html, body { margin: 0; padding: 0; }
+
         body {
-            margin: 0;
-            padding: 0;
+            min-height: 100vh;
+            min-height: 100dvh;
+            background: #05070a;
+            color: #d7ffce;
+            font-family: ui-monospace, "JetBrains Mono", monospace;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(8px, 1.5vh, 18px);
+            box-sizing: border-box;
+            /* o canvas flutua no meio; nada de largura fixa */
         }
+
+        main {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: clamp(6px, 1.2vh, 12px);
+            width: 100%;
+        }
+
+        h1 {
+            font-size: clamp(10px, 1.6vw, 12px);
+            letter-spacing: .26em;
+            text-transform: uppercase;
+            color: #95ff77;
+            margin: 0;
+            font-weight: 400;
+        }
+
+        /* o palco se ajusta ao canvas (o jogo dimensiona sozinho pelo viewport) */
+        .stage {
+            width: fit-content;
+            max-width: 100%;
+            line-height: 0;
+            border: 1px solid #26382b;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+            box-shadow: 0 24px 80px -40px #95ff77, 0 0 0 1px rgba(149, 255, 119, .06);
+        }
+
+        #content { display: block; }
+        #content canvas { display: block; max-width: 100%; height: auto; }
+
+        #content canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+        p {
+            margin: 0;
+            font-size: clamp(10px, 1.5vw, 11.5px);
+            color: #6f8a75;
+            text-align: center;
+            line-height: 1.6;
+            max-width: 64ch;
+        }
+
+        p a { color: #8fd88a; }
+
+        /* tela baixa: o jogo fica com o espaço todo, a legenda sai */
+        @media (max-height: 740px) {
+            p { display: none; }
+        }
+
+        #som {
+            position: fixed;
+            right: 14px;
+            bottom: 12px;
+            appearance: none;
+            background: rgba(6, 7, 10, .8);
+            border: 1px solid #26382b;
+            border-radius: 999px;
+            color: #8fd88a;
+            font: inherit;
+            font-size: 10.5px;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            padding: 6px 12px;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+        }
+        #som:hover { border-color: #95ff77; color: #95ff77; }
     </style>
 </head>
 
 <body>
 
-    <div id="content"></div>
+    <main>
+        <h1>gatineos attractor</h1>
+
+        <div class="stage">
+            <div id="content"></div>
+        </div>
+
+        <button id="som" type="button" aria-pressed="true">som: on</button>
+
+        <p>arraste os itens até o gatinho · feito em 1 dia e meio na SPJAM 2016 ·
+            <a href="https://github.com/anabastos/Gatineos_Attractor_SPJAM_2016">código no github</a></p>
+    </main>
+
+    <audio id="bgm" src="assets/music/gatineo_fofin.mp3" loop preload="auto"></audio>
 
     <script src="dist/bundle.js"></script>
+
+    <script>
+        // a música ficou comentada no Boot.js do jogo; aqui ela toca de fora, sem rebuild.
+        // navegador só libera áudio depois de um gesto, então tentamos e, se falhar, armamos no 1º clique/tecla.
+        (function () {
+            var bgm = document.getElementById('bgm');
+            var botao = document.getElementById('som');
+            bgm.volume = 0.45;
+            var querendo = true;
+
+            function tocar() {
+                if (!querendo) return;
+                var p = bgm.play();
+                if (p && p.catch) p.catch(function () { armado = false; });
+            }
+            var armado = false;
+            function armar() {
+                if (armado) return;
+                armado = true;
+                tocar();
+                document.removeEventListener('pointerdown', armar);
+                document.removeEventListener('keydown', armar);
+            }
+
+            tocar();                      // tentativa direta (funciona se o navegador permitir)
+            document.addEventListener('pointerdown', armar);
+            document.addEventListener('keydown', armar);
+
+            botao.addEventListener('click', function (e) {
+                e.stopPropagation();
+                querendo = !querendo;
+                if (querendo) { bgm.play().catch(function () { }); } else { bgm.pause(); }
+                botao.textContent = 'som: ' + (querendo ? 'on' : 'off');
+                botao.setAttribute('aria-pressed', String(querendo));
+            });
+        })();
+    </script>
 
 </body>
 
