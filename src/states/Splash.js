@@ -21,6 +21,8 @@ export default class extends Phaser.State {
     var aguinha = this.load.spritesheet('aguinha', 'assets/images/aguinha.png', 60, 32);
     var racao = this.load.spritesheet('racao', 'assets/images/racao.png', 60, 32);
 
+    this.load.audio('som', ['assets/music/gatineo_fofin.ogg', 'assets/music/gatineo_fofin.mp3'])
+
     this.load.image('mushroom', 'assets/images/mushroom2.png')
     this.load.image('background', 'assets/images/background.png');
     this.load.image('vasourinha', 'assets/images/vasourinha.png');
@@ -29,11 +31,10 @@ export default class extends Phaser.State {
     this.load.spritesheet('balaozinho', 'assets/images/balaozinho.png', 64, 52);
     this.load.spritesheet('gatineo', 'assets/images/gatineo.png', 88, 80);
   
-    this.items = [racao, aguinha, caixinha, almofadinha, brinquedinho];
   }
 
   create () {
-    this.state.start('Game')
+    this.state.start('Start')
   }
 
 }
