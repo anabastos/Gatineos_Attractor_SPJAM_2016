@@ -1,53 +1,52 @@
 import Phaser from 'phaser'
 import { NEEDS } from '../sprites/Gatineo'
-import { textStyle, makeHeart } from '../utils'
+import { textStyle, icons, plaque, PAL } from '../utils'
 
 // Tela de instruções: aparece depois do Start, clique pra jogar
 export default class extends Phaser.State {
   create () {
     this.add.sprite(0, 0, 'background')
+    const ic = icons(this.game)
 
-    const panel = this.add.graphics(0, 0)
-    panel.beginFill(0x3b2d4f, 0.88)
-    panel.drawRoundedRect(40, 30, 720, 540, 16)
-    panel.endFill()
+    plaque(this.game, 32, 24, 736, 552)
 
-    const title = this.add.text(400, 72, 'Como jogar', textStyle(24, '#ffd1e3'))
+    const title = this.add.text(400, 72, 'Como jogar', textStyle(32, PAL.white))
     title.anchor.setTo(0.5)
 
-    const intro = this.add.text(400, 140,
-      'Monte uma casinha que os gatinhos amem!\n\n' +
-      'Quando um gatinho mostrar um balãozinho,\n' +
-      'é uma NECESSIDADE dele. ARRASTE o gatinho\n' +
+    const intro = this.add.text(400, 120,
+      'Quando um gatinho pedir algo\n' +
+      'no balãozinho, ARRASTE ele\n' +
       'até o item certo da sala:',
-      textStyle(11, '#ffffff', { strokeThickness: 0 }))
+      textStyle(16, PAL.white))
     intro.anchor.setTo(0.5, 0)
-    intro.lineSpacing = 6
+    intro.lineSpacing = 8
 
     // balãozinho -> item
     NEEDS.forEach((need, i) => {
-      const x = 120 + i * 140
-      const b = this.add.sprite(x, 330, 'balaozinho', i)
+      const x = 128 + i * 136
+      const b = this.add.sprite(x, 300, 'balaozinho', i)
       b.anchor.setTo(0.5, 1)
-      const seta = this.add.text(x, 348, '▼', textStyle(10, '#ffd1e3', { strokeThickness: 0 }))
+      const seta = this.add.sprite(x, 316, ic.arrow)
       seta.anchor.setTo(0.5, 0)
-      const item = this.add.sprite(x, 395, need.item, 0)
+      const item = this.add.sprite(x, 368, need.item, 0)
       item.anchor.setTo(0.5)
-      if (item.width > 104) item.scale.setTo(104 / item.width)
-      const nome = this.add.text(x, 428, need.nome, textStyle(8, '#ffffff', { strokeThickness: 0 }))
+      const nome = this.add.text(x, 400, need.nome, textStyle(8, PAL.white))
       nome.anchor.setTo(0.5, 0)
     })
 
-    const hearts = makeHeart(this.game)
-    for (let i = 0; i < 3; i++) this.add.sprite(100 + i * 18, 462, hearts)
-    const pac = this.add.text(166, 458,
-      '= paciência. Demorou? Perde um coração.\n' +
-      'No último ele fica VERMELHO piscando: se demorar\n' +
-      'mais, ele some (-1 vida, -1 gatineo). 0 vidas = fim!',
-      textStyle(8, '#ffffff', { strokeThickness: 0, align: 'left' }))
-    pac.lineSpacing = 6
+    // paciência (corações em cima do gatinho)
+    for (let i = 0; i < 3; i++) this.add.sprite(80 + i * 32, 436, i < 2 ? ic.heart : ic.heartEmpty)
+    this.add.text(192, 434,
+      'paciência do gatinho. Acabou?\nele vai embora bravo!',
+      textStyle(8, PAL.white, { align: 'left' })).lineSpacing = 8
 
-    const go = this.add.text(400, 530, 'clique pra jogar!', textStyle(14, '#7bd389'))
+    // vidas da casa (carinhas no placar)
+    for (let i = 0; i < 3; i++) this.add.sprite(80 + i * 36, 480, i < 2 ? ic.cat : ic.catEmpty)
+    this.add.text(192, 482,
+      'vidas da casa: cada gatinho que\nvai embora leva uma. 0 = fim!',
+      textStyle(8, PAL.white, { align: 'left' })).lineSpacing = 8
+
+    const go = this.add.text(400, 540, 'clique pra jogar!', textStyle(16, PAL.cta))
     go.anchor.setTo(0.5)
     this.add.tween(go).to({ alpha: 0.3 }, 600, Phaser.Easing.Sinusoidal.InOut, true, 0, -1, true)
 

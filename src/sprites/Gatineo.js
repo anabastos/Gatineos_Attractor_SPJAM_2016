@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { textStyle, rand } from '../utils'
+import { textStyle, rand, icons, PAL, PALN } from '../utils'
 
 // Cada necessidade tem o mesmo índice do frame do balãozinho e do item na sala
 export const NEEDS = [
@@ -45,7 +45,7 @@ export default class Gatineo extends Phaser.Sprite {
       this.pips.push(p)
     }
 
-    this.label = game.add.text(0, 0, '', textStyle(10), ui)
+    this.label = game.add.text(0, 0, '', textStyle(16), ui)
     this.label.anchor.setTo(0.5, 1)
     this.label.visible = false
 
@@ -102,14 +102,15 @@ export default class Gatineo extends Phaser.Sprite {
     // pisca vermelho rapidinho pra mostrar que perdeu paciência
     this.tint = 0xff8080
     this.timer.add(200, () => { if (this.mood === 'needs' && this.life > 1) this.tint = this.baseTint })
-    if (this.life === 1) this.say('tô bravo!', 1500, '#ff6b6b')
+    if (this.life === 1) this.say('tô bravo!', 1500, PAL.red)
   }
 
   drawPips () {
+    const ic = icons(this.game)
     this.pips.forEach((p, i) => {
       p.visible = this.mood === 'needs'
-      p.alpha = i < this.life ? 1 : 0.25
-      p.tint = i < this.life ? 0xffffff : 0x555555
+      const tex = i < this.life ? ic.heart : ic.heartEmpty
+      if (p.key !== tex) p.loadTexture(tex)
     })
   }
 
@@ -158,7 +159,7 @@ export default class Gatineo extends Phaser.Sprite {
     this.bar.clear()
     this.mood = 'idle'
     this.input.draggable = true
-    this.say('prontinho!', 900, '#7bd389')
+    this.say('prontinho!', 900, PAL.green)
     this.wander()
     this.scheduleNeed(rand(6000, 10000))
   }
@@ -166,7 +167,7 @@ export default class Gatineo extends Phaser.Sprite {
   // item errado
   complain () {
     if (this.mood !== 'needs') return
-    this.say('não é isso!', 1000, '#ffd166')
+    this.say('não é isso!', 1000, PAL.yellow)
   }
 
   // demorou demais no vermelho: some (a casa perde 1 vida e 1 gatineo)
@@ -177,7 +178,7 @@ export default class Gatineo extends Phaser.Sprite {
     this.balao.visible = false
     this.drawPips()
     this.tint = 0xff3b3b
-    this.say('hmpf!', 1500, '#ff6b6b')
+    this.say('hmpf!', 1500, PAL.red)
     const t = this.game.add.tween(this.scale).to({ x: 0, y: 0 }, 700, Phaser.Easing.Back.In, true, 500)
     this.game.add.tween(this).to({ alpha: 0 }, 700, Phaser.Easing.Linear.None, true, 500)
     t.onComplete.addOnce(() => {
@@ -214,7 +215,7 @@ export default class Gatineo extends Phaser.Sprite {
     this.y = Phaser.Math.clamp(this.y, FLOOR.top, FLOOR.bottom)
   }
 
-  say (text, ms, color = '#ffffff') {
+  say (text, ms, color = PAL.white) {
     this.label.setText(text)
     this.label.fill = color
     this.label.visible = true
@@ -223,7 +224,7 @@ export default class Gatineo extends Phaser.Sprite {
   }
 
   floatZ () {
-    const z = this.game.add.text(this.x + 20 + rand(-6, 6), this.y - 60, 'z', textStyle(12, '#cfc3ff'), this.label.parent)
+    const z = this.game.add.text(this.x + 20 + rand(-6, 6), this.y - 60, 'z', textStyle(16, PAL.plaqueLight), this.label.parent)
     z.anchor.setTo(0.5)
     const t = this.game.add.tween(z).to({ y: z.y - 40, x: z.x + 15, alpha: 0 }, 1400, Phaser.Easing.Linear.None, true)
     t.onComplete.addOnce(() => z.destroy())
@@ -247,17 +248,25 @@ export default class Gatineo extends Phaser.Sprite {
     this.label.y = this.balao.visible ? top - 46 : top - 4
 
     this.pips.forEach((p, i) => {
-      p.x = this.x + (i - 1) * 18
-      p.y = this.y + 14
+      p.x = this.x + (i - 1) * 32
+      p.y = this.y + 20
     })
 
     this.bar.clear()
     if (this.mood === 'busy') {
       const pct = Math.min(1, (this.game.time.now - this.busyStart) / BUSY_TIME)
-      this.bar.beginFill(0x3b2d4f, 0.8)
-      this.bar.drawRect(this.x - 27, this.y + 10, 54, 8)
-      this.bar.beginFill(0x7bd389)
-      this.bar.drawRect(this.x - 25, this.y + 12, 50 * pct, 4)
+      // barrinha em pixel art: contorno preto, enche de 4 em 4px
+      const bx = Math.round(this.x / 4) * 4 - 32
+      const by = Math.round(this.y / 4) * 4 + 12
+      this.bar.beginFill(PALN.ink)
+      this.bar.drawRect(bx, by, 64, 16)
+      this.bar.beginFill(PALN.white)
+      this.bar.drawRect(bx + 4, by + 4, 56, 8)
+      const fill = Math.floor(56 * pct / 4) * 4
+      if (fill > 0) {
+        this.bar.beginFill(PALN.green)
+        this.bar.drawRect(bx + 4, by + 4, fill, 8)
+      }
       this.bar.endFill()
     }
   }

@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { textStyle } from '../utils'
+import { textStyle, icons, plaque, PAL } from '../utils'
 
 export default class extends Phaser.State {
   init (pontos = 0, gatineos = 0) {
@@ -9,22 +9,25 @@ export default class extends Phaser.State {
 
   create () {
     this.add.sprite(0, 0, 'background')
-    const panel = this.add.graphics(0, 0)
-    panel.beginFill(0x3b2d4f, 0.88)
-    panel.drawRoundedRect(160, 150, 480, 300, 16)
-    panel.endFill()
+    const ic = icons(this.game)
+    plaque(this.game, 144, 136, 512, 328)
 
-    const t = this.add.text(400, 210, 'fim de jogo!', textStyle(24, '#ffd1e3'))
+    const t = this.add.text(400, 192, 'fim de jogo!', textStyle(32, PAL.white))
     t.anchor.setTo(0.5)
 
-    const s = this.add.text(400, 300,
-      'Os gatinhos ficaram bravos e\nforam embora...\n\n' +
-      'Pontos de Atração: ' + this.pontos + '\nGatineos que vieram: ' + this.gatineos,
-      textStyle(11, '#ffffff', { strokeThickness: 0 }))
+    const s = this.add.text(400, 252,
+      'Os gatinhos ficaram\nbravos e foram embora...',
+      textStyle(16, PAL.white))
     s.anchor.setTo(0.5)
-    s.lineSpacing = 6
+    s.lineSpacing = 8
 
-    const go = this.add.text(400, 405, 'clique pra jogar de novo', textStyle(12, '#7bd389'))
+    // pontos e gatineos com os mesmos ícones do placar
+    this.add.sprite(232, 304, ic.heart)
+    this.add.text(276, 308, this.pontos + ' pontos', textStyle(16, PAL.pinkLight, { align: 'left' }))
+    this.add.sprite(228, 344, ic.cat)
+    this.add.text(276, 352, this.gatineos + ' gatineos', textStyle(16, PAL.pinkLight, { align: 'left' }))
+
+    const go = this.add.text(400, 420, 'clique pra jogar de novo', textStyle(16, PAL.cta))
     go.anchor.setTo(0.5)
     this.add.tween(go).to({ alpha: 0.3 }, 600, Phaser.Easing.Sinusoidal.InOut, true, 0, -1, true)
 

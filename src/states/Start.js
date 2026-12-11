@@ -1,48 +1,51 @@
 import Phaser from 'phaser'
-import { textStyle, makeHeart, rand, startMusic } from '../utils'
+import { textStyle, icons, plaque, rand, startMusic, PAL } from '../utils'
+import { COAT_KEYS, coatKey } from '../coats'
 
 // Tela de Game Start: título + "clique pra começar" -> instruções
 export default class extends Phaser.State {
   create () {
     this.add.sprite(0, 0, 'background')
+    const ic = icons(this.game)
 
-    const shade = this.add.graphics(0, 0)
-    shade.beginFill(0x3b2d4f, 0.55)
-    shade.drawRect(0, 0, 800, 600)
-    shade.endFill()
-
-    // gatinho de enfeite andando de um lado pro outro
-    const cat = this.add.sprite(-60, 470, 'gatineo')
-    cat.anchor.setTo(0.5, 0.9)
-    cat.scale.setTo(-1.5, 1.5)
-    cat.tint = 0xffd9a8
-    cat.animations.add('walk', [0, 1], 4, true).play()
-    const ida = this.add.tween(cat).to({ x: 860 }, 7000, Phaser.Easing.Linear.None, true, 0, -1, true)
-    ida.onLoop.add(() => { cat.scale.x *= -1 })
-
-    const title = this.add.text(400, 200, 'Gatineos\nAttractor', textStyle(42, '#ffd1e3', { strokeThickness: 10 }))
-    title.anchor.setTo(0.5)
-    title.lineSpacing = 10
-    this.add.tween(title).to({ y: 190 }, 1200, Phaser.Easing.Sinusoidal.InOut, true, 0, -1, true)
-
-    const sub = this.add.text(400, 310, 'SPJAM 2016', textStyle(10, '#ffffff'))
-    sub.anchor.setTo(0.5)
-
-    // coraçõezinhos subindo
-    const heart = makeHeart(this.game)
+    // coraçõezinhos subindo (atrás de tudo)
     this.time.events.loop(500, () => {
-      const h = this.add.sprite(rand(60, 740), 620, heart)
-      h.alpha = 0.8
+      const h = this.add.sprite(Math.round(rand(60, 740) / 4) * 4, 620, ic.heart)
+      this.world.sendToBack(h)
+      this.world.moveUp(h) // fica logo acima do cenário
       this.add.tween(h).to({ y: rand(300, 450), alpha: 0 }, rand(2500, 4000), Phaser.Easing.Linear.None, true)
         .onComplete.addOnce(() => h.destroy())
     })
 
-    const nota = this.add.text(400, 440, '♪ com musiquinha ♪', textStyle(9, '#ffd1e3', { font: '9px "Press Start 2P", sans-serif' }))
-    nota.anchor.setTo(0.5)
+    // gatinhos de enfeite andando de um lado pro outro, cada um de uma pelagem
+    const coats = Phaser.ArrayUtils.shuffle(COAT_KEYS.slice()).slice(0, 2)
+    coats.forEach((k, i) => {
+      const cat = this.add.sprite(i ? 860 : -60, i ? 580 : 524, coatKey(k))
+      cat.anchor.setTo(0.5, 0.9)
+      cat.scale.setTo(i ? 1 : -1, 1)
+      cat.animations.add('walk', [0, 1], 4, true).play()
+      const ida = this.add.tween(cat).to({ x: i ? -60 : 860 }, 7000 + i * 1500, Phaser.Easing.Linear.None, true, i * 1200, -1, true)
+      ida.onLoop.add(() => { cat.scale.x *= -1 })
+    })
 
-    const go = this.add.text(400, 390, 'clique pra começar', textStyle(16, '#7bd389'))
+    // placa grande no estilo da placa do título na parede
+    const panel = this.add.group()
+    plaque(this.game, 176, 124, 448, 208, panel)
+    const title = this.add.text(400, 196, 'Gatineos\nAttractor', textStyle(32, PAL.white), panel)
+    title.anchor.setTo(0.5)
+    title.lineSpacing = 12
+    const sub = this.add.text(400, 288, 'SPJAM 2016', textStyle(16, PAL.pinkLight), panel)
+    sub.anchor.setTo(0.5)
+    this.add.tween(panel).to({ y: -8 }, 1200, Phaser.Easing.Sinusoidal.InOut, true, 0, -1, true)
+
+    const go = this.add.text(400, 372, 'clique pra começar', textStyle(16, PAL.cta))
     go.anchor.setTo(0.5)
     this.add.tween(go).to({ alpha: 0.3 }, 600, Phaser.Easing.Sinusoidal.InOut, true, 0, -1, true)
+
+    const nota = this.add.text(400, 412, 'com musiquinha', textStyle(8, PAL.pinkLight))
+    nota.anchor.setTo(0.5)
+    this.add.sprite(316, 400, ic.note)
+    this.add.sprite(464, 400, ic.note)
 
     this.input.onDown.addOnce(() => {
       // o navegador só deixa tocar som depois de um clique, então a música começa aqui
