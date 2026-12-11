@@ -13,12 +13,16 @@ export default class extends Phaser.State {
     this.scale.pageAlignVertically = true
     this.stage.smoothed = false // pixel art nítida
     Phaser.Canvas.setImageRenderingCrisp(this.game.canvas)
+    // posições inteiras: nada de pixel "meio borrado" quando algo anda ou balança
+    this.game.renderer.renderSession.roundPixels = true
   }
 
   preload () {
     WebFont.load({
-      google: {
-        families: ['Press Start 2P']
+      // fonte servida junto com o jogo (assets/fonts), sem depender do Google
+      custom: {
+        families: ['Press Start 2P'],
+        urls: ['assets/fonts/fonts.css']
       },
       active: this.fontsLoaded,
       inactive: this.fontsLoaded // se a fonte falhar, segue com a padrão em vez de travar

@@ -1,11 +1,11 @@
 /* globals __DEV__ */
 import Phaser from 'phaser'
 import Gatineo, { NEEDS } from '../sprites/Gatineo'
-import { textStyle, makeHeart, rand, startMusic, musicBlocked } from '../utils'
+import { textStyle, icons, plaque, rand, startMusic, musicBlocked, PAL } from '../utils'
+import { COAT_KEYS, coatKey } from '../coats'
 
 const CASA_VIDAS = 3 // quantos gatinhos bravos até o fim de jogo
 const MAX_GATOS = 6
-const TINTS = [0xffffff, 0xffd9a8, 0xd0d0d0, 0xffbfd3, 0xbfe3ff, 0xdccbff, 0xfff1a8, 0xc8f2c2]
 
 export default class extends Phaser.State {
   create () {
@@ -21,10 +21,8 @@ export default class extends Phaser.State {
     this.catGroup = this.add.group()
     this.ui = this.add.group()
 
-    this.hearts = makeHeart(this.game)
-
-    this.score = this.add.text(250, 140, '', textStyle(10, '#77BFA3', { stroke: '#ffffff', strokeThickness: 0 }))
-    this.score.anchor.setTo(0.5)
+    this.icons = icons(this.game)
+    this.hearts = this.icons.heart
 
     // os itens: índice igual ao de NEEDS / frames do balãozinho
     const pos = {
@@ -39,8 +37,19 @@ export default class extends Phaser.State {
     brinquedo.animations.add('bounce')
     brinquedo.animations.play('bounce', 2, true)
 
+    // HUD numa plaquinha igual à do título, logo embaixo dela:
+    // coração + pontos, e uma carinha de gato por vida da casa
+    this.hud = this.add.group()
+    plaque(this.game, 144, 104, 200, 72, this.hud)
+    this.add.sprite(160, 116, this.icons.heart, null, this.hud)
+    this.score = this.add.text(200, 120, '0', textStyle(16), this.hud)
+    this.lifeIcons = []
+    for (let i = 0; i < CASA_VIDAS; i++) {
+      this.lifeIcons.push(this.add.sprite(160 + i * 40, 140, this.icons.cat, null, this.hud))
+    }
+
     // botão de som (ou tecla M)
-    this.somBtn = this.add.text(788, 12, '', textStyle(8, '#ffffff', { font: '8px "Press Start 2P", sans-serif' }), this.ui)
+    this.somBtn = this.add.text(788, 12, '', textStyle(8), this.ui)
     this.somBtn.anchor.setTo(1, 0)
     this.somBtn.inputEnabled = true
     this.somBtn.input.useHandCursor = true
@@ -61,8 +70,8 @@ export default class extends Phaser.State {
       game: this.game,
       x: rand(220, 580),
       y: rand(320, 440),
-      asset: 'gatineo',
-      tint: Phaser.ArrayUtils.getRandomItem(TINTS),
+      asset: coatKey(Phaser.ArrayUtils.getRandomItem(COAT_KEYS)),
+      tint: 0xffffff,
       ui: this.ui,
       hearts: this.hearts,
       onHappy: c => this.pontua(c),
@@ -82,11 +91,10 @@ export default class extends Phaser.State {
 
   updateSomBtn () {
     const bloqueada = musicBlocked(this.game)
-    const txt = bloqueada ? '♪ clique pra tocar música' : (this.sound.mute ? 'som: off (M)' : 'som: on (M)')
+    const txt = bloqueada ? 'clique pra tocar música' : (this.sound.mute ? 'som: off (M)' : 'som: on (M)')
     if (this.somBtn.text !== txt) {
       this.somBtn.setText(txt)
-      this.somBtn.fill = bloqueada ? '#ffd166' : '#ffffff'
-      this.somBtn.fontSize = bloqueada ? 10 : 8
+      this.somBtn.fill = bloqueada ? PAL.yellow : PAL.white
     }
   }
 
@@ -107,11 +115,10 @@ export default class extends Phaser.State {
 
   pontua (cat) {
     this.counterPontos += 20
-    const t = this.add.text(cat.x, cat.y - 90, '+20', textStyle(14, '#ff6fa3'), this.ui)
+    const t = this.add.text(cat.x - 12, cat.y - 90, '+20', textStyle(16, PAL.pinkLight), this.ui)
     t.anchor.setTo(0.5)
-    const h = this.add.sprite(cat.x + 40, cat.y - 92, this.hearts, null, this.ui)
+    const h = this.add.sprite(cat.x + 44, cat.y - 92, this.hearts, null, this.ui)
     h.anchor.setTo(0.5)
-    h.scale.setTo(1.5)
     ;[t, h].forEach(o => {
       this.add.tween(o).to({ y: o.y - 50, alpha: 0 }, 1200, Phaser.Easing.Quadratic.Out, true)
         .onComplete.addOnce(() => o.destroy())
@@ -137,8 +144,12 @@ export default class extends Phaser.State {
     this.cats.forEach(c => { if (!c.dragging) this.checkCat(c, false) })
     this.catGroup.sort('y', Phaser.Group.SORT_ASCENDING)
 
-    this.score.setText('Pontos de Atração: ' + this.counterPontos +
-      '\nGatineos: ' + this.countergatineos + '  Vidas: ' + Math.max(0, this.counterLife))
+    const pts = String(this.counterPontos)
+    if (this.score.text !== pts) this.score.setText(pts)
+    this.lifeIcons.forEach((ic, i) => {
+      const tex = i < this.counterLife ? this.icons.cat : this.icons.catEmpty
+      if (ic.key !== tex) ic.loadTexture(tex)
+    })
   }
 
   render () {

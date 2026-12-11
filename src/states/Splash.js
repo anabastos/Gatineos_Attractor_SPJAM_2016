@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
-import { centerGameObjects } from '../utils'
+import { centerGameObjects, icons } from '../utils'
+import { makeCoats } from '../coats'
 
 export default class extends Phaser.State {
   init () {}
@@ -34,6 +35,9 @@ export default class extends Phaser.State {
   }
 
   create () {
+    // pelagens dos gatinhos e ícones em pixel art, gerados uma vez só
+    makeCoats(this.game)
+    icons(this.game)
     this.state.start('Start')
   }
 

@@ -9096,19 +9096,19 @@
 	
 	var _Splash2 = _interopRequireDefault(_Splash);
 	
-	var _Start = __webpack_require__(/*! ./states/Start */ 309);
+	var _Start = __webpack_require__(/*! ./states/Start */ 310);
 	
 	var _Start2 = _interopRequireDefault(_Start);
 	
-	var _Instructions = __webpack_require__(/*! ./states/Instructions */ 310);
+	var _Instructions = __webpack_require__(/*! ./states/Instructions */ 311);
 	
 	var _Instructions2 = _interopRequireDefault(_Instructions);
 	
-	var _Game = __webpack_require__(/*! ./states/Game */ 312);
+	var _Game = __webpack_require__(/*! ./states/Game */ 313);
 	
 	var _Game2 = _interopRequireDefault(_Game);
 	
-	var _GameOver = __webpack_require__(/*! ./states/GameOver */ 313);
+	var _GameOver = __webpack_require__(/*! ./states/GameOver */ 314);
 	
 	var _GameOver2 = _interopRequireDefault(_GameOver);
 	
@@ -112350,13 +112350,17 @@
 	      this.scale.pageAlignVertically = true;
 	      this.stage.smoothed = false; // pixel art nítida
 	      _phaser2.default.Canvas.setImageRenderingCrisp(this.game.canvas);
+	      // posições inteiras: nada de pixel "meio borrado" quando algo anda ou balança
+	      this.game.renderer.renderSession.roundPixels = true;
 	    }
 	  }, {
 	    key: 'preload',
 	    value: function preload() {
 	      _webfontloader2.default.load({
-	        google: {
-	          families: ['Press Start 2P']
+	        // fonte servida junto com o jogo (assets/fonts), sem depender do Google
+	        custom: {
+	          families: ['Press Start 2P'],
+	          urls: ['assets/fonts/fonts.css']
 	        },
 	        active: this.fontsLoaded,
 	        inactive: this.fontsLoaded // se a fonte falhar, segue com a padrão em vez de travar
@@ -112438,6 +112442,8 @@
 	
 	var _utils = __webpack_require__(/*! ../utils */ 308);
 	
+	var _coats = __webpack_require__(/*! ../coats */ 309);
+	
 	function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }
 	
 	function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
@@ -112490,6 +112496,9 @@
 	  }, {
 	    key: 'create',
 	    value: function create() {
+	      // pelagens dos gatinhos e ícones em pixel art, gerados uma vez só
+	      (0, _coats.makeCoats)(this.game);
+	      (0, _utils.icons)(this.game);
 	      this.state.start('Start');
 	    }
 	  }]);
@@ -112523,33 +112532,146 @@
 	  sprite.height = sprite.texture.height - sprite.texture.height * percentWidth / 100;
 	};
 	
-	// estilo de texto padrão (fonte pixelada com contorno pra ler em cima do cenário)
+	// ---------------------------------------------------------------------------
+	// Regras visuais (as mesmas da arte original da jam):
+	//  - tudo no grid de "pixel de arte" de 4x4
+	//  - contorno preto
+	//  - cores tiradas do cenário e dos sprites
+	// ---------------------------------------------------------------------------
+	
+	var PX = exports.PX = 4;
+	
+	var PAL = exports.PAL = {
+	  ink: '#000000',
+	  white: '#ffffff',
+	  plaque: '#aca6f5', // plaquinha do título
+	  plaqueLight: '#c4c0f8',
+	  plaqueBorder: '#3f34bb',
+	  pink: '#ff6fa3',
+	  pinkLight: '#feb5fa', // orelhinha do gato
+	  lilac: '#b57ad5', // sombra do chão
+	  green: '#aed57a', // folhas da árvore
+	  cta: '#fefc00', // chamadas tipo "clique pra..." (amarelo da ração)
+	  yellow: '#fefc00', // ração
+	  red: '#ff3b3b'
+	};
+	
+	var num = function num(c) {
+	  return parseInt(c.slice(1), 16);
+	};
+	var PALN = exports.PALN = Object.keys(PAL).reduce(function (o, k) {
+	  o[k] = num(PAL[k]);return o;
+	}, {});
+	
+	// A Press Start 2P é desenhada num grid de 8px: só fica nítida em múltiplos de 8.
+	// 32px = pixel de 4, igual à arte. 16px pro texto normal, 8px pro miudinho.
+	var FONT_SIZES = [8, 16, 24, 32];
+	var snapSize = function snapSize(s) {
+	  return FONT_SIZES.reduce(function (a, b) {
+	    return Math.abs(b - s) < Math.abs(a - s) ? b : a;
+	  });
+	};
+	
+	// estilo de texto padrão: fonte pixelada com contorno preto, como os sprites
 	var textStyle = exports.textStyle = function textStyle(size) {
-	  var fill = arguments.length <= 1 || arguments[1] === undefined ? '#ffffff' : arguments[1];
+	  var fill = arguments.length <= 1 || arguments[1] === undefined ? PAL.white : arguments[1];
 	  var extra = arguments.length <= 2 || arguments[2] === undefined ? {} : arguments[2];
+	
+	  var s = snapSize(size);
 	  return Object.assign({
-	    font: size + 'px "Press Start 2P"',
+	    font: s + 'px "Press Start 2P"',
 	    fill: fill,
 	    align: 'center',
-	    stroke: '#3b2d4f',
-	    strokeThickness: Math.max(3, Math.round(size / 3))
+	    stroke: PAL.ink,
+	    strokeThickness: Math.max(2, s / 4)
 	  }, extra);
 	};
 	
-	// coraçãozinho pixelado gerado em código (usado na paciência e nos pontos)
-	var HEART = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'];
+	// ---------------------------------------------------------------------------
+	// Ícones em pixel art, desenhados no mesmo grid de 4px
+	// K = contorno, P = cor principal, W = brilho/branco
+	// ---------------------------------------------------------------------------
 	
-	var makeHeart = exports.makeHeart = function makeHeart(game) {
-	  var color = arguments.length <= 1 || arguments[1] === undefined ? '#ff6fa3' : arguments[1];
-	  var px = arguments.length <= 2 || arguments[2] === undefined ? 2 : arguments[2];
+	var ICONS = {
+	  heart: ['.KK.KK.', 'KPPKPPK', 'KPWPPPK', '.KPPPK.', '..KPK..', '...K...'],
+	  cat: ['K......K', 'KK....KK', 'KWKKKKWK', 'KWWWWWWK', 'KWKWWKWK', 'KWWPPWWK', '.KKKKKK.'],
+	  arrow: ['KKKKK', 'KWWWK', '.KWK.', '..K..'],
+	  note: ['..KKK', '..KWK', '..K.K', 'KKK..', 'KWK..', 'KKK..']
+	};
 	
-	  var bmd = game.make.bitmapData(HEART[0].length * px, HEART.length * px);
-	  HEART.forEach(function (row, y) {
+	var pixelIcon = exports.pixelIcon = function pixelIcon(game, rows, colors) {
+	  var px = arguments.length <= 3 || arguments[3] === undefined ? PX : arguments[3];
+	
+	  var bmd = game.make.bitmapData(rows[0].length * px, rows.length * px);
+	  rows.forEach(function (row, y) {
 	    row.split('').forEach(function (c, x) {
-	      if (c === 'X') bmd.rect(x * px, y * px, px, px, color);
+	      if (colors[c]) bmd.rect(x * px, y * px, px, px, colors[c]);
 	    });
 	  });
 	  return bmd;
+	};
+	
+	// Cria todos os ícones uma vez só e guarda no game (game.icons.heart etc.)
+	var icons = exports.icons = function icons(game) {
+	  if (game.icons) return game.icons;
+	  var K = PAL.ink;
+	  game.icons = {
+	    heart: pixelIcon(game, ICONS.heart, { K: K, P: PAL.pink, W: PAL.white }),
+	    heartEmpty: pixelIcon(game, ICONS.heart, { K: K, P: PAL.lilac, W: PAL.lilac }),
+	    cat: pixelIcon(game, ICONS.cat, { K: K, W: PAL.white, P: PAL.pinkLight }),
+	    catEmpty: pixelIcon(game, ICONS.cat, { K: PAL.plaqueBorder, W: PAL.plaque, P: PAL.plaque }),
+	    arrow: pixelIcon(game, ICONS.arrow, { K: K, W: PAL.pinkLight }),
+	    note: pixelIcon(game, ICONS.note, { K: K, W: PAL.pinkLight })
+	  };
+	  return game.icons;
+	};
+	
+	// compatibilidade com o código antigo
+	var makeHeart = exports.makeHeart = function makeHeart(game) {
+	  return icons(game).heart;
+	};
+	
+	// ---------------------------------------------------------------------------
+	// Plaquinha: o mesmo estilo da placa "Gatineos Attractor" na parede
+	// (lilás, borda xadrez azul e uns pontinhos claros). Usada no HUD e nos painéis.
+	// ---------------------------------------------------------------------------
+	
+	var snap = function snap(n) {
+	  return Math.round(n / PX) * PX;
+	};
+	
+	var plaque = exports.plaque = function plaque(game, x, y, w, h, group) {
+	  w = snap(w);
+	  h = snap(h);
+	  var key = 'plaque-' + w + 'x' + h;
+	  var bmd = game.cache.checkBitmapDataKey(key) ? game.cache.getBitmapData(key) : null;
+	  if (!bmd) {
+	    (function () {
+	      bmd = game.make.bitmapData(w, h);
+	      bmd.rect(0, 0, w, h, PAL.plaque);
+	      var cols = w / PX;
+	      var rows = h / PX;
+	      for (var i = 0; i < cols; i++) {
+	        for (var j = 0; j < rows; j++) {
+	          // borda xadrez de 2 pixels de arte, como a da placa original
+	          var edge = i < 2 || j < 2 || i >= cols - 2 || j >= rows - 2;
+	          if (edge && (i + j) % 2 === 0) bmd.rect(i * PX, j * PX, PX, PX, PAL.plaqueBorder);
+	        }
+	      }
+	      // pontinhos claros (sempre os mesmos pra mesma plaquinha)
+	      var seed = w * 31 + h;
+	      var rnd = function rnd() {
+	        seed = (seed * 9301 + 49297) % 233280;return seed / 233280;
+	      };
+	      for (var n = 0; n < Math.floor(w * h / 1400); n++) {
+	        var _i = 2 + Math.floor(rnd() * (cols - 4));
+	        var _j = 2 + Math.floor(rnd() * (rows - 4));
+	        bmd.rect(_i * PX, _j * PX, PX, PX, PAL.plaqueLight);
+	      }
+	      game.cache.addBitmapData(key, bmd);
+	    })();
+	  }
+	  return game.add.sprite(snap(x), snap(y), bmd, null, group);
 	};
 	
 	var rand = exports.rand = function rand(min, max) {
@@ -112575,6 +112697,184 @@
 
 /***/ },
 /* 309 */
+/*!**********************!*\
+  !*** ./src/coats.js ***!
+  \**********************/
+/***/ function(module, exports) {
+
+	'use strict';
+	
+	Object.defineProperty(exports, "__esModule", {
+	  value: true
+	});
+	exports.makeCoats = makeCoats;
+	// Pelagens de gato de verdade, pintadas em cima do sprite original (gatineo.png).
+	// O sprite é pixel art com "pixel de arte" de 4x4: branco (W) é o pelo, cinza (g)
+	// a sombra, preto (K) o contorno e rosa (p) a orelhinha. Aqui a gente troca as
+	// cores do pelo pixel a pixel, sem mexer no contorno, então fica tudo no mesmo
+	// grid e estilo da arte da jam.
+	
+	var PX = 4;
+	var FRAME_W = 22; // em pixels de arte (88px)
+	var FRAME_H = 20; // (80px)
+	
+	// pixels de dentro da cabeça que são olho, boca e bigode (contorno "interno")
+	var EYES = ['4,6', '4,7', '9,6', '9,7'];
+	var FACE_LINES = ['6,8', '5,9', '7,9', '11,8', '12,8', '11,10', '12,10'];
+	
+	var hex = function hex(n) {
+	  return '#' + ('000000' + n.toString(16)).slice(-6);
+	};
+	
+	// regiões do gato (ele olha pra esquerda)
+	var isHead = function isHead(x, y) {
+	  return y <= 11 && x <= 14;
+	};
+	var isEars = function isEars(x, y) {
+	  return y <= 2;
+	};
+	var isMuzzle = function isMuzzle(x, y) {
+	  return y >= 8 && y <= 11 && x <= 12;
+	};
+	var isChest = function isChest(x, y) {
+	  return y >= 12 && y <= 15 && x <= 8;
+	};
+	var isLegs = function isLegs(x, y) {
+	  return y >= 15;
+	};
+	var isTail = function isTail(x, y) {
+	  return x >= 16 && y <= 12;
+	};
+	var isBody = function isBody(x, y) {
+	  return y >= 12;
+	};
+	
+	var PRETO = [0x3d3741, 0x2b262e];
+	var LARANJA = [0xf2a24a, 0xd8862f];
+	var BRANCO = [0xffffff, 0xd7d0d0];
+	
+	// cada pelagem diz: cor de cada pixel de pelo (base/sombra), olho e rostinho
+	var COATS = exports.COATS = {
+	  branco: {
+	    nome: 'branco',
+	    fur: function fur(x, y, shade) {
+	      return BRANCO[shade];
+	    }
+	  },
+	  preto: {
+	    nome: 'pretinho',
+	    fur: function fur(x, y, shade) {
+	      return PRETO[shade];
+	    },
+	    eye: 0xd8e04a,
+	    face: 0x8a8090
+	  },
+	  laranja: {
+	    nome: 'laranja',
+	    fur: function fur(x, y, shade) {
+	      if (rajado(x, y)) return 0xc4641c;
+	      if (isMuzzle(x, y) || isChest(x, y)) return shade ? 0xe8b77a : 0xfbd3a0;
+	      return LARANJA[shade];
+	    }
+	  },
+	  cinza: {
+	    nome: 'cinza rajado',
+	    fur: function fur(x, y, shade) {
+	      if (rajado(x, y)) return 0x5e585c;
+	      return shade ? 0x8c868a : 0xa9a4a8;
+	    }
+	  },
+	  frajola: {
+	    nome: 'frajola',
+	    fur: function fur(x, y, shade) {
+	      var branco = isMuzzle(x, y) || isChest(x, y) || y >= 17 || x >= 20 && y >= 11 && y <= 12;
+	      return branco ? BRANCO[shade] : PRETO[shade];
+	    },
+	    eye: 0xd8e04a
+	  },
+	  siames: {
+	    nome: 'siamês',
+	    fur: function fur(x, y, shade) {
+	      var ponta = isEars(x, y) || isHead(x, y) && y >= 6 && y <= 10 && x >= 2 && x <= 11 || isLegs(x, y) || isTail(x, y);
+	      if (ponta) return shade ? 0x47332a : 0x5b4236;
+	      return shade ? 0xdccbb0 : 0xf4e9d4;
+	    },
+	    ear: 0x5b4236,
+	    eye: 0x6fb7f0,
+	    face: 0xb9a690
+	  },
+	  calico: {
+	    nome: 'tricolor',
+	    fur: function fur(x, y, shade) {
+	      if (isHead(x, y) && y <= 5 && x <= 7 || isBody(x, y) && x >= 9 && x <= 13 && y <= 15) return LARANJA[shade];
+	      if (isHead(x, y) && y <= 5 && x >= 10 || isBody(x, y) && x >= 15 && y <= 14 || isTail(x, y)) return PRETO[shade];
+	      return BRANCO[shade];
+	    }
+	  }
+	};
+	
+	// listras: na testa (o "M" do rajado), no lombo e anéis no rabo
+	function rajado(x, y) {
+	  if (y >= 3 && y <= 4 && (x === 6 || x === 8 || x === 10)) return true;
+	  if (y >= 12 && y <= 14 && x >= 9 && x <= 19 && x % 3 === 0) return true;
+	  if (isTail(x, y) && y % 2 === 0) return true;
+	  return false;
+	}
+	
+	var COAT_KEYS = exports.COAT_KEYS = Object.keys(COATS);
+	var coatKey = exports.coatKey = function coatKey(k) {
+	  return 'gatineo-' + k;
+	};
+	
+	// Gera um spritesheet por pelagem a partir do 'gatineo' já carregado.
+	// Chamar uma vez depois do load (no Splash.create).
+	function makeCoats(game) {
+	  var src = game.cache.getImage('gatineo');
+	  COAT_KEYS.forEach(function (k) {
+	    var coat = COATS[k];
+	    var canvas = document.createElement('canvas');
+	    canvas.width = src.width;
+	    canvas.height = src.height;
+	    var ctx = canvas.getContext('2d');
+	    ctx.drawImage(src, 0, 0);
+	    var data = ctx.getImageData(0, 0, src.width, src.height).data;
+	    var frames = Math.round(src.height / (FRAME_H * PX));
+	
+	    for (var f = 0; f < frames; f++) {
+	      for (var y = 0; y < FRAME_H; y++) {
+	        for (var x = 0; x < FRAME_W; x++) {
+	          var px = x * PX;
+	          var py = f * FRAME_H * PX + y * PX;
+	          var i = (py * src.width + px) * 4;
+	          if (data[i + 3] === 0) continue;
+	          var r = data[i];
+	          var g = data[i + 1];
+	          var b = data[i + 2];
+	          var id = x + ',' + y;
+	          var color = null;
+	          if (r === 255 && g === 255 && b === 255) color = coat.fur(x, y, 0);else if (r === 0xd7 && g === 0xd0 && b === 0xd0) color = coat.fur(x, y, 1);else if (r === 0xfe && g === 0xb5 && b === 0xfa) color = coat.ear !== undefined ? coat.ear : null;else if (r === 0 && g === 0 && b === 0) {
+	            if (EYES.indexOf(id) >= 0 && coat.eye !== undefined) color = needsLight(coat, x, y) ? coat.eye : null;else if (FACE_LINES.indexOf(id) >= 0 && coat.face !== undefined) color = needsLight(coat, x, y) ? coat.face : null;
+	          }
+	          if (color !== null) {
+	            ctx.fillStyle = hex(color);
+	            ctx.fillRect(px, py, PX, PX);
+	          }
+	        }
+	      }
+	    }
+	    game.cache.addSpriteSheet(coatKey(k), null, canvas, FRAME_W * PX, FRAME_H * PX, frames);
+	  });
+	}
+	
+	// olho/boca só ganham cor clara quando o pelo em volta é escuro
+	function needsLight(coat, x, y) {
+	  var c = coat.fur(x, y, 0);
+	  var lum = (c >> 16 & 255) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11;
+	  return lum < 120;
+	}
+
+/***/ },
+/* 310 */
 /*!*****************************!*\
   !*** ./src/states/Start.js ***!
   \*****************************/
@@ -112593,6 +112893,8 @@
 	var _phaser2 = _interopRequireDefault(_phaser);
 	
 	var _utils = __webpack_require__(/*! ../utils */ 308);
+	
+	var _coats = __webpack_require__(/*! ../coats */ 309);
 	
 	function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }
 	
@@ -112618,47 +112920,49 @@
 	      var _this2 = this;
 	
 	      this.add.sprite(0, 0, 'background');
+	      var ic = (0, _utils.icons)(this.game);
 	
-	      var shade = this.add.graphics(0, 0);
-	      shade.beginFill(0x3b2d4f, 0.55);
-	      shade.drawRect(0, 0, 800, 600);
-	      shade.endFill();
-	
-	      // gatinho de enfeite andando de um lado pro outro
-	      var cat = this.add.sprite(-60, 470, 'gatineo');
-	      cat.anchor.setTo(0.5, 0.9);
-	      cat.scale.setTo(-1.5, 1.5);
-	      cat.tint = 0xffd9a8;
-	      cat.animations.add('walk', [0, 1], 4, true).play();
-	      var ida = this.add.tween(cat).to({ x: 860 }, 7000, _phaser2.default.Easing.Linear.None, true, 0, -1, true);
-	      ida.onLoop.add(function () {
-	        cat.scale.x *= -1;
-	      });
-	
-	      var title = this.add.text(400, 200, 'Gatineos\nAttractor', (0, _utils.textStyle)(42, '#ffd1e3', { strokeThickness: 10 }));
-	      title.anchor.setTo(0.5);
-	      title.lineSpacing = 10;
-	      this.add.tween(title).to({ y: 190 }, 1200, _phaser2.default.Easing.Sinusoidal.InOut, true, 0, -1, true);
-	
-	      var sub = this.add.text(400, 310, 'SPJAM 2016', (0, _utils.textStyle)(10, '#ffffff'));
-	      sub.anchor.setTo(0.5);
-	
-	      // coraçõezinhos subindo
-	      var heart = (0, _utils.makeHeart)(this.game);
+	      // coraçõezinhos subindo (atrás de tudo)
 	      this.time.events.loop(500, function () {
-	        var h = _this2.add.sprite((0, _utils.rand)(60, 740), 620, heart);
-	        h.alpha = 0.8;
+	        var h = _this2.add.sprite(Math.round((0, _utils.rand)(60, 740) / 4) * 4, 620, ic.heart);
+	        _this2.world.sendToBack(h);
+	        _this2.world.moveUp(h); // fica logo acima do cenário
 	        _this2.add.tween(h).to({ y: (0, _utils.rand)(300, 450), alpha: 0 }, (0, _utils.rand)(2500, 4000), _phaser2.default.Easing.Linear.None, true).onComplete.addOnce(function () {
 	          return h.destroy();
 	        });
 	      });
 	
-	      var nota = this.add.text(400, 440, '♪ com musiquinha ♪', (0, _utils.textStyle)(9, '#ffd1e3', { font: '9px "Press Start 2P", sans-serif' }));
-	      nota.anchor.setTo(0.5);
+	      // gatinhos de enfeite andando de um lado pro outro, cada um de uma pelagem
+	      var coats = _phaser2.default.ArrayUtils.shuffle(_coats.COAT_KEYS.slice()).slice(0, 2);
+	      coats.forEach(function (k, i) {
+	        var cat = _this2.add.sprite(i ? 860 : -60, i ? 580 : 524, (0, _coats.coatKey)(k));
+	        cat.anchor.setTo(0.5, 0.9);
+	        cat.scale.setTo(i ? 1 : -1, 1);
+	        cat.animations.add('walk', [0, 1], 4, true).play();
+	        var ida = _this2.add.tween(cat).to({ x: i ? -60 : 860 }, 7000 + i * 1500, _phaser2.default.Easing.Linear.None, true, i * 1200, -1, true);
+	        ida.onLoop.add(function () {
+	          cat.scale.x *= -1;
+	        });
+	      });
 	
-	      var go = this.add.text(400, 390, 'clique pra começar', (0, _utils.textStyle)(16, '#7bd389'));
+	      // placa grande no estilo da placa do título na parede
+	      var panel = this.add.group();
+	      (0, _utils.plaque)(this.game, 176, 124, 448, 208, panel);
+	      var title = this.add.text(400, 196, 'Gatineos\nAttractor', (0, _utils.textStyle)(32, _utils.PAL.white), panel);
+	      title.anchor.setTo(0.5);
+	      title.lineSpacing = 12;
+	      var sub = this.add.text(400, 288, 'SPJAM 2016', (0, _utils.textStyle)(16, _utils.PAL.pinkLight), panel);
+	      sub.anchor.setTo(0.5);
+	      this.add.tween(panel).to({ y: -8 }, 1200, _phaser2.default.Easing.Sinusoidal.InOut, true, 0, -1, true);
+	
+	      var go = this.add.text(400, 372, 'clique pra começar', (0, _utils.textStyle)(16, _utils.PAL.cta));
 	      go.anchor.setTo(0.5);
 	      this.add.tween(go).to({ alpha: 0.3 }, 600, _phaser2.default.Easing.Sinusoidal.InOut, true, 0, -1, true);
+	
+	      var nota = this.add.text(400, 412, 'com musiquinha', (0, _utils.textStyle)(8, _utils.PAL.pinkLight));
+	      nota.anchor.setTo(0.5);
+	      this.add.sprite(316, 400, ic.note);
+	      this.add.sprite(464, 400, ic.note);
 	
 	      this.input.onDown.addOnce(function () {
 	        // o navegador só deixa tocar som depois de um clique, então a música começa aqui
@@ -112674,7 +112978,7 @@
 	exports.default = _class;
 
 /***/ },
-/* 310 */
+/* 311 */
 /*!************************************!*\
   !*** ./src/states/Instructions.js ***!
   \************************************/
@@ -112692,7 +112996,7 @@
 	
 	var _phaser2 = _interopRequireDefault(_phaser);
 	
-	var _Gatineo = __webpack_require__(/*! ../sprites/Gatineo */ 311);
+	var _Gatineo = __webpack_require__(/*! ../sprites/Gatineo */ 312);
 	
 	var _utils = __webpack_require__(/*! ../utils */ 308);
 	
@@ -112720,40 +113024,41 @@
 	      var _this2 = this;
 	
 	      this.add.sprite(0, 0, 'background');
+	      var ic = (0, _utils.icons)(this.game);
 	
-	      var panel = this.add.graphics(0, 0);
-	      panel.beginFill(0x3b2d4f, 0.88);
-	      panel.drawRoundedRect(40, 30, 720, 540, 16);
-	      panel.endFill();
+	      (0, _utils.plaque)(this.game, 32, 24, 736, 552);
 	
-	      var title = this.add.text(400, 72, 'Como jogar', (0, _utils.textStyle)(24, '#ffd1e3'));
+	      var title = this.add.text(400, 72, 'Como jogar', (0, _utils.textStyle)(32, _utils.PAL.white));
 	      title.anchor.setTo(0.5);
 	
-	      var intro = this.add.text(400, 140, 'Monte uma casinha que os gatinhos amem!\n\n' + 'Quando um gatinho mostrar um balãozinho,\n' + 'é uma NECESSIDADE dele. ARRASTE o gatinho\n' + 'até o item certo da sala:', (0, _utils.textStyle)(11, '#ffffff', { strokeThickness: 0 }));
+	      var intro = this.add.text(400, 120, 'Quando um gatinho pedir algo\n' + 'no balãozinho, ARRASTE ele\n' + 'até o item certo da sala:', (0, _utils.textStyle)(16, _utils.PAL.white));
 	      intro.anchor.setTo(0.5, 0);
-	      intro.lineSpacing = 6;
+	      intro.lineSpacing = 8;
 	
 	      // balãozinho -> item
 	      _Gatineo.NEEDS.forEach(function (need, i) {
-	        var x = 120 + i * 140;
-	        var b = _this2.add.sprite(x, 330, 'balaozinho', i);
+	        var x = 128 + i * 136;
+	        var b = _this2.add.sprite(x, 300, 'balaozinho', i);
 	        b.anchor.setTo(0.5, 1);
-	        var seta = _this2.add.text(x, 348, '▼', (0, _utils.textStyle)(10, '#ffd1e3', { strokeThickness: 0 }));
+	        var seta = _this2.add.sprite(x, 316, ic.arrow);
 	        seta.anchor.setTo(0.5, 0);
-	        var item = _this2.add.sprite(x, 395, need.item, 0);
+	        var item = _this2.add.sprite(x, 368, need.item, 0);
 	        item.anchor.setTo(0.5);
-	        if (item.width > 104) item.scale.setTo(104 / item.width);
-	        var nome = _this2.add.text(x, 428, need.nome, (0, _utils.textStyle)(8, '#ffffff', { strokeThickness: 0 }));
+	        var nome = _this2.add.text(x, 400, need.nome, (0, _utils.textStyle)(8, _utils.PAL.white));
 	        nome.anchor.setTo(0.5, 0);
 	      });
 	
-	      var hearts = (0, _utils.makeHeart)(this.game);
+	      // paciência (corações em cima do gatinho)
 	      for (var i = 0; i < 3; i++) {
-	        this.add.sprite(100 + i * 18, 462, hearts);
-	      }var pac = this.add.text(166, 458, '= paciência. Demorou? Perde um coração.\n' + 'No último ele fica VERMELHO piscando: se demorar\n' + 'mais, ele some (-1 vida, -1 gatineo). 0 vidas = fim!', (0, _utils.textStyle)(8, '#ffffff', { strokeThickness: 0, align: 'left' }));
-	      pac.lineSpacing = 6;
+	        this.add.sprite(80 + i * 32, 436, i < 2 ? ic.heart : ic.heartEmpty);
+	      }this.add.text(192, 434, 'paciência do gatinho. Acabou?\nele vai embora bravo!', (0, _utils.textStyle)(8, _utils.PAL.white, { align: 'left' })).lineSpacing = 8;
 	
-	      var go = this.add.text(400, 530, 'clique pra jogar!', (0, _utils.textStyle)(14, '#7bd389'));
+	      // vidas da casa (carinhas no placar)
+	      for (var _i = 0; _i < 3; _i++) {
+	        this.add.sprite(80 + _i * 36, 480, _i < 2 ? ic.cat : ic.catEmpty);
+	      }this.add.text(192, 482, 'vidas da casa: cada gatinho que\nvai embora leva uma. 0 = fim!', (0, _utils.textStyle)(8, _utils.PAL.white, { align: 'left' })).lineSpacing = 8;
+	
+	      var go = this.add.text(400, 540, 'clique pra jogar!', (0, _utils.textStyle)(16, _utils.PAL.cta));
 	      go.anchor.setTo(0.5);
 	      this.add.tween(go).to({ alpha: 0.3 }, 600, _phaser2.default.Easing.Sinusoidal.InOut, true, 0, -1, true);
 	
@@ -112772,7 +113077,7 @@
 	exports.default = _class;
 
 /***/ },
-/* 311 */
+/* 312 */
 /*!********************************!*\
   !*** ./src/sprites/Gatineo.js ***!
   \********************************/
@@ -112855,7 +113160,7 @@
 	      _this.pips.push(p);
 	    }
 	
-	    _this.label = game.add.text(0, 0, '', (0, _utils.textStyle)(10), ui);
+	    _this.label = game.add.text(0, 0, '', (0, _utils.textStyle)(16), ui);
 	    _this.label.anchor.setTo(0.5, 1);
 	    _this.label.visible = false;
 	
@@ -112925,17 +113230,18 @@
 	      this.timer.add(200, function () {
 	        if (_this2.mood === 'needs' && _this2.life > 1) _this2.tint = _this2.baseTint;
 	      });
-	      if (this.life === 1) this.say('tô bravo!', 1500, '#ff6b6b');
+	      if (this.life === 1) this.say('tô bravo!', 1500, _utils.PAL.red);
 	    }
 	  }, {
 	    key: 'drawPips',
 	    value: function drawPips() {
 	      var _this3 = this;
 	
+	      var ic = (0, _utils.icons)(this.game);
 	      this.pips.forEach(function (p, i) {
 	        p.visible = _this3.mood === 'needs';
-	        p.alpha = i < _this3.life ? 1 : 0.25;
-	        p.tint = i < _this3.life ? 0xffffff : 0x555555;
+	        var tex = i < _this3.life ? ic.heart : ic.heartEmpty;
+	        if (p.key !== tex) p.loadTexture(tex);
 	      });
 	    }
 	
@@ -112992,7 +113298,7 @@
 	      this.bar.clear();
 	      this.mood = 'idle';
 	      this.input.draggable = true;
-	      this.say('prontinho!', 900, '#7bd389');
+	      this.say('prontinho!', 900, _utils.PAL.green);
 	      this.wander();
 	      this.scheduleNeed((0, _utils.rand)(6000, 10000));
 	    }
@@ -113003,7 +113309,7 @@
 	    key: 'complain',
 	    value: function complain() {
 	      if (this.mood !== 'needs') return;
-	      this.say('não é isso!', 1000, '#ffd166');
+	      this.say('não é isso!', 1000, _utils.PAL.yellow);
 	    }
 	
 	    // demorou demais no vermelho: some (a casa perde 1 vida e 1 gatineo)
@@ -113019,7 +113325,7 @@
 	      this.balao.visible = false;
 	      this.drawPips();
 	      this.tint = 0xff3b3b;
-	      this.say('hmpf!', 1500, '#ff6b6b');
+	      this.say('hmpf!', 1500, _utils.PAL.red);
 	      var t = this.game.add.tween(this.scale).to({ x: 0, y: 0 }, 700, _phaser2.default.Easing.Back.In, true, 500);
 	      this.game.add.tween(this).to({ alpha: 0 }, 700, _phaser2.default.Easing.Linear.None, true, 500);
 	      t.onComplete.addOnce(function () {
@@ -113067,7 +113373,7 @@
 	    value: function say(text, ms) {
 	      var _this6 = this;
 	
-	      var color = arguments.length <= 2 || arguments[2] === undefined ? '#ffffff' : arguments[2];
+	      var color = arguments.length <= 2 || arguments[2] === undefined ? _utils.PAL.white : arguments[2];
 	
 	      this.label.setText(text);
 	      this.label.fill = color;
@@ -113080,7 +113386,7 @@
 	  }, {
 	    key: 'floatZ',
 	    value: function floatZ() {
-	      var z = this.game.add.text(this.x + 20 + (0, _utils.rand)(-6, 6), this.y - 60, 'z', (0, _utils.textStyle)(12, '#cfc3ff'), this.label.parent);
+	      var z = this.game.add.text(this.x + 20 + (0, _utils.rand)(-6, 6), this.y - 60, 'z', (0, _utils.textStyle)(16, _utils.PAL.plaqueLight), this.label.parent);
 	      z.anchor.setTo(0.5);
 	      var t = this.game.add.tween(z).to({ y: z.y - 40, x: z.x + 15, alpha: 0 }, 1400, _phaser2.default.Easing.Linear.None, true);
 	      t.onComplete.addOnce(function () {
@@ -113109,17 +113415,25 @@
 	      this.label.y = this.balao.visible ? top - 46 : top - 4;
 	
 	      this.pips.forEach(function (p, i) {
-	        p.x = _this7.x + (i - 1) * 18;
-	        p.y = _this7.y + 14;
+	        p.x = _this7.x + (i - 1) * 32;
+	        p.y = _this7.y + 20;
 	      });
 	
 	      this.bar.clear();
 	      if (this.mood === 'busy') {
 	        var pct = Math.min(1, (this.game.time.now - this.busyStart) / BUSY_TIME);
-	        this.bar.beginFill(0x3b2d4f, 0.8);
-	        this.bar.drawRect(this.x - 27, this.y + 10, 54, 8);
-	        this.bar.beginFill(0x7bd389);
-	        this.bar.drawRect(this.x - 25, this.y + 12, 50 * pct, 4);
+	        // barrinha em pixel art: contorno preto, enche de 4 em 4px
+	        var bx = Math.round(this.x / 4) * 4 - 32;
+	        var by = Math.round(this.y / 4) * 4 + 12;
+	        this.bar.beginFill(_utils.PALN.ink);
+	        this.bar.drawRect(bx, by, 64, 16);
+	        this.bar.beginFill(_utils.PALN.white);
+	        this.bar.drawRect(bx + 4, by + 4, 56, 8);
+	        var fill = Math.floor(56 * pct / 4) * 4;
+	        if (fill > 0) {
+	          this.bar.beginFill(_utils.PALN.green);
+	          this.bar.drawRect(bx + 4, by + 4, fill, 8);
+	        }
 	        this.bar.endFill();
 	      }
 	    }
@@ -113142,7 +113456,7 @@
 	exports.default = Gatineo;
 
 /***/ },
-/* 312 */
+/* 313 */
 /*!****************************!*\
   !*** ./src/states/Game.js ***!
   \****************************/
@@ -113160,11 +113474,13 @@
 	
 	var _phaser2 = _interopRequireDefault(_phaser);
 	
-	var _Gatineo = __webpack_require__(/*! ../sprites/Gatineo */ 311);
+	var _Gatineo = __webpack_require__(/*! ../sprites/Gatineo */ 312);
 	
 	var _Gatineo2 = _interopRequireDefault(_Gatineo);
 	
 	var _utils = __webpack_require__(/*! ../utils */ 308);
+	
+	var _coats = __webpack_require__(/*! ../coats */ 309);
 	
 	function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { default: obj }; }
 	
@@ -113177,7 +113493,6 @@
 	
 	var CASA_VIDAS = 3; // quantos gatinhos bravos até o fim de jogo
 	var MAX_GATOS = 6;
-	var TINTS = [0xffffff, 0xffd9a8, 0xd0d0d0, 0xffbfd3, 0xbfe3ff, 0xdccbff, 0xfff1a8, 0xc8f2c2];
 	
 	var _class = function (_Phaser$State) {
 	  _inherits(_class, _Phaser$State);
@@ -113205,10 +113520,8 @@
 	      this.catGroup = this.add.group();
 	      this.ui = this.add.group();
 	
-	      this.hearts = (0, _utils.makeHeart)(this.game);
-	
-	      this.score = this.add.text(250, 140, '', (0, _utils.textStyle)(10, '#77BFA3', { stroke: '#ffffff', strokeThickness: 0 }));
-	      this.score.anchor.setTo(0.5);
+	      this.icons = (0, _utils.icons)(this.game);
+	      this.hearts = this.icons.heart;
 	
 	      // os itens: índice igual ao de NEEDS / frames do balãozinho
 	      var pos = {
@@ -113225,8 +113538,19 @@
 	      brinquedo.animations.add('bounce');
 	      brinquedo.animations.play('bounce', 2, true);
 	
+	      // HUD numa plaquinha igual à do título, logo embaixo dela:
+	      // coração + pontos, e uma carinha de gato por vida da casa
+	      this.hud = this.add.group();
+	      (0, _utils.plaque)(this.game, 144, 104, 200, 72, this.hud);
+	      this.add.sprite(160, 116, this.icons.heart, null, this.hud);
+	      this.score = this.add.text(200, 120, '0', (0, _utils.textStyle)(16), this.hud);
+	      this.lifeIcons = [];
+	      for (var i = 0; i < CASA_VIDAS; i++) {
+	        this.lifeIcons.push(this.add.sprite(160 + i * 40, 140, this.icons.cat, null, this.hud));
+	      }
+	
 	      // botão de som (ou tecla M)
-	      this.somBtn = this.add.text(788, 12, '', (0, _utils.textStyle)(8, '#ffffff', { font: '8px "Press Start 2P", sans-serif' }), this.ui);
+	      this.somBtn = this.add.text(788, 12, '', (0, _utils.textStyle)(8), this.ui);
 	      this.somBtn.anchor.setTo(1, 0);
 	      this.somBtn.inputEnabled = true;
 	      this.somBtn.input.useHandCursor = true;
@@ -113250,8 +113574,8 @@
 	        game: this.game,
 	        x: (0, _utils.rand)(220, 580),
 	        y: (0, _utils.rand)(320, 440),
-	        asset: 'gatineo',
-	        tint: _phaser2.default.ArrayUtils.getRandomItem(TINTS),
+	        asset: (0, _coats.coatKey)(_phaser2.default.ArrayUtils.getRandomItem(_coats.COAT_KEYS)),
+	        tint: 0xffffff,
 	        ui: this.ui,
 	        hearts: this.hearts,
 	        onHappy: function onHappy(c) {
@@ -113278,11 +113602,10 @@
 	    key: 'updateSomBtn',
 	    value: function updateSomBtn() {
 	      var bloqueada = (0, _utils.musicBlocked)(this.game);
-	      var txt = bloqueada ? '♪ clique pra tocar música' : this.sound.mute ? 'som: off (M)' : 'som: on (M)';
+	      var txt = bloqueada ? 'clique pra tocar música' : this.sound.mute ? 'som: off (M)' : 'som: on (M)';
 	      if (this.somBtn.text !== txt) {
 	        this.somBtn.setText(txt);
-	        this.somBtn.fill = bloqueada ? '#ffd166' : '#ffffff';
-	        this.somBtn.fontSize = bloqueada ? 10 : 8;
+	        this.somBtn.fill = bloqueada ? _utils.PAL.yellow : _utils.PAL.white;
 	      }
 	    }
 	  }, {
@@ -113309,11 +113632,10 @@
 	      var _this4 = this;
 	
 	      this.counterPontos += 20;
-	      var t = this.add.text(cat.x, cat.y - 90, '+20', (0, _utils.textStyle)(14, '#ff6fa3'), this.ui);
+	      var t = this.add.text(cat.x - 12, cat.y - 90, '+20', (0, _utils.textStyle)(16, _utils.PAL.pinkLight), this.ui);
 	      t.anchor.setTo(0.5);
-	      var h = this.add.sprite(cat.x + 40, cat.y - 92, this.hearts, null, this.ui);
-	      h.anchor.setTo(0.5);
-	      h.scale.setTo(1.5);[t, h].forEach(function (o) {
+	      var h = this.add.sprite(cat.x + 44, cat.y - 92, this.hearts, null, this.ui);
+	      h.anchor.setTo(0.5);[t, h].forEach(function (o) {
 	        _this4.add.tween(o).to({ y: o.y - 50, alpha: 0 }, 1200, _phaser2.default.Easing.Quadratic.Out, true).onComplete.addOnce(function () {
 	          return o.destroy();
 	        });
@@ -113349,7 +113671,12 @@
 	      });
 	      this.catGroup.sort('y', _phaser2.default.Group.SORT_ASCENDING);
 	
-	      this.score.setText('Pontos de Atração: ' + this.counterPontos + '\nGatineos: ' + this.countergatineos + '  Vidas: ' + Math.max(0, this.counterLife));
+	      var pts = String(this.counterPontos);
+	      if (this.score.text !== pts) this.score.setText(pts);
+	      this.lifeIcons.forEach(function (ic, i) {
+	        var tex = i < _this6.counterLife ? _this6.icons.cat : _this6.icons.catEmpty;
+	        if (ic.key !== tex) ic.loadTexture(tex);
+	      });
 	    }
 	  }, {
 	    key: 'render',
@@ -113366,7 +113693,7 @@
 	exports.default = _class;
 
 /***/ },
-/* 313 */
+/* 314 */
 /*!********************************!*\
   !*** ./src/states/GameOver.js ***!
   \********************************/
@@ -113418,19 +113745,23 @@
 	      var _this2 = this;
 	
 	      this.add.sprite(0, 0, 'background');
-	      var panel = this.add.graphics(0, 0);
-	      panel.beginFill(0x3b2d4f, 0.88);
-	      panel.drawRoundedRect(160, 150, 480, 300, 16);
-	      panel.endFill();
+	      var ic = (0, _utils.icons)(this.game);
+	      (0, _utils.plaque)(this.game, 144, 136, 512, 328);
 	
-	      var t = this.add.text(400, 210, 'fim de jogo!', (0, _utils.textStyle)(24, '#ffd1e3'));
+	      var t = this.add.text(400, 192, 'fim de jogo!', (0, _utils.textStyle)(32, _utils.PAL.white));
 	      t.anchor.setTo(0.5);
 	
-	      var s = this.add.text(400, 300, 'Os gatinhos ficaram bravos e\nforam embora...\n\n' + 'Pontos de Atração: ' + this.pontos + '\nGatineos que vieram: ' + this.gatineos, (0, _utils.textStyle)(11, '#ffffff', { strokeThickness: 0 }));
+	      var s = this.add.text(400, 252, 'Os gatinhos ficaram\nbravos e foram embora...', (0, _utils.textStyle)(16, _utils.PAL.white));
 	      s.anchor.setTo(0.5);
-	      s.lineSpacing = 6;
+	      s.lineSpacing = 8;
 	
-	      var go = this.add.text(400, 405, 'clique pra jogar de novo', (0, _utils.textStyle)(12, '#7bd389'));
+	      // pontos e gatineos com os mesmos ícones do placar
+	      this.add.sprite(232, 304, ic.heart);
+	      this.add.text(276, 308, this.pontos + ' pontos', (0, _utils.textStyle)(16, _utils.PAL.pinkLight, { align: 'left' }));
+	      this.add.sprite(228, 344, ic.cat);
+	      this.add.text(276, 352, this.gatineos + ' gatineos', (0, _utils.textStyle)(16, _utils.PAL.pinkLight, { align: 'left' }));
+	
+	      var go = this.add.text(400, 420, 'clique pra jogar de novo', (0, _utils.textStyle)(16, _utils.PAL.cta));
 	      go.anchor.setTo(0.5);
 	      this.add.tween(go).to({ alpha: 0.3 }, 600, _phaser2.default.Easing.Sinusoidal.InOut, true, 0, -1, true);
 	
